@@ -1439,10 +1439,17 @@ function buildMapCanvasP(){
   ];
   o.idle='Espera llamados por radio o ábrela para pedir ruta';
   o.startToast='Radio disponible: toca el icono de arriba. Despacho te llamará con misiones.';
+  /* v48: el frente norte 1 (bahía de 36 x 30 m) queda libre para el jumbo del jugador: boca sobre la galería norte, sin tránsito dentro */
+  o.nodes=B7.nodes.concat([[114,220]]);
+  o.edges=B7.edges.concat([[7,22,-12],[22,17,-12]]);
+  o.crews=B7.crews.filter(function(c){ return !(c.k==='jumbo'&&c.x===114); });
+  o.zones=B7.zones.filter(function(z){ return z.x0!==92; });
+  o.fbays=[[96,132,190,220]];   /* v49: frentes de avance: el diagrama de tiros del jumbo solo se activa aquí (ciclo minero), nunca en galerías con tránsito */
   o.places=[
     {n:'Patio de equipos',node:1,x:16,z:22},
     {n:'Rampa Sur',node:4},
     {n:'Estocada Norte',node:7},
+    {n:'Frente de perforación Norte',node:22,x:114,z:198.5,face:true},
     {n:'Frente Este',node:9},
     {n:'Esquina Sureste',node:10},
     {n:'Frente Sur',node:12},
@@ -4154,14 +4161,17 @@ function opMixer(m,o){
 /* ---------- plan de tiros del Jumbo (minijuego) ---------- */
 var JP_PAT=[[-0.7,0.4],[0,0.4],[0.7,0.4],[-0.92,1.7],[0.92,1.7],[-0.16,2.0],[0.16,2.0],[-0.75,3.4],[0,3.95],[0.75,3.4]];
 var JP_TOL=0.5, JP_DMIN=4.5, JP_DMAX=11.5;
-var jpAcc=0, jpCv=null, jpCx=null, jpLast=0, jpZoom=false;
+var jpAcc=0, jpCv=null, jpCx=null, jpLast=0, jpZoom=false, jpManT=0, jpLock=false, jpLockT=0;
 function jpSetZoom(z){ jpZoom=z; if(jpCv){ jpCv.classList.toggle('z',z); } document.body.classList.toggle('jpz',z); jpLast=0; }
+function jpToggleMan(){ jpManT=performance.now()+4000; jpSetZoom(!jpZoom); }   /* v48: toque / tecla manual manda sobre el zoom automático 4 s */
 function jpClear(m){
   if(m.plan&&m.plan.g&&m.plan.g.parent) m.plan.g.parent.remove(m.plan.g);
   m.plan=null; m.aim=null; m.drillPt=null; m.drillT=0;
   if(m.jlast!==undefined) m.jlast=0;
 }
+function jpInFront(x,z){ var B=lv.fbays, i; if(!B) return true; for(i=0;i<B.length;i++) if(x>=B[i][0]-0.5&&x<=B[i][1]+0.5&&z>=B[i][2]-0.5&&z<=B[i][3]+0.5) return true; return false; }
 function jpMake(m){
+  if(lv.x9&&!jpInFront(veh.x,veh.z)) return {err:'route'};
   var s=Math.sin(veh.h), c=Math.cos(veh.h), ox=veh.x, oz=veh.z, k, d=-1;
   for(k=2;k<=24;k+=0.25) if(!pointOpen(ox+s*k,oz+c*k)){ d=k; break; }
   if(d<0) return {err:'none'};
@@ -4195,6 +4205,7 @@ function jpDone(m,pt,err){
   holeList.push([pt.x,pt.y,pt.z]); siteAdd(1,'jumbo');
   var hm=new THREE.Mesh(new THREE.SphereGeometry(0.14,8,6),M(0x050403,'b')); hm.position.set(pt.x,pt.y,pt.z); levelGroup.add(hm); holeMeshes.push(hm);
   var good=err<0.2;
+  if(document.body.classList.contains('kb')){ if(jpZoom) jpSetZoom(false); jpLock=true; jpLockT=performance.now()+2500; jpManT=0; }
   if(opsDone.holes<TASKS[0].n) opsDone.holes++;
   award(good?2:1,good?'Tiro perfecto '+P.nd+'/'+P.pts.length:'Tiro '+P.nd+'/'+P.pts.length);
   if(P.nd>=P.pts.length&&!P.done){
@@ -4260,8 +4271,17 @@ function jpDraw(m){
     if(ok&&m.drillT>0){ g.strokeStyle='#ffd23f'; g.lineWidth=4; g.beginPath(); g.arc(cx,cy,15,-1.5708,-1.5708+6.2832*Math.min(1,m.drillT/2.2)); g.stroke(); }
   }
 }
+/* v48: en modo teclado la vista pasa sola a zoom al acercar la cruz a un tiro y vuelve al diagrama al terminarlo */
+function jpAutoZoom(m,now){
+  if(!document.body.classList.contains('kb')) return;
+  var a=m.aim, dd=(a&&a.pt)?a.d:99;
+  if(jpLock&&(dd>1.0||now>jpLockT)) jpLock=false;
+  if(now<jpManT) return;
+  if(!jpZoom&&!jpLock&&dd<0.9) jpSetZoom(true);
+  else if(jpZoom&&dd>1.4) jpSetZoom(false);
+}
 function jpTick(m,dt,now){
-  if(!jpCv){ jpCv=$('jpl'); jpCx=jpCv.getContext('2d'); jpCv.addEventListener('pointerdown',function(e){ e.stopPropagation(); },true); jpCv.addEventListener('click',function(e){ e.stopPropagation(); jpSetZoom(!jpZoom); }); }
+  if(!jpCv){ jpCv=$('jpl'); jpCx=jpCv.getContext('2d'); jpCv.addEventListener('pointerdown',function(e){ e.stopPropagation(); },true); jpCv.addEventListener('click',function(e){ e.stopPropagation(); jpToggleMan(); }); }
   var P=m.plan;
   var px=m.on?veh.x:m.x, pz=m.on?veh.z:m.z, ph=m.on?veh.h:m.h;
   if(P&&(Math.hypot(px-P.ox,pz-P.oz)>0.8||Math.abs(wrap(ph-P.h))>0.1)){ jpClear(m); P=null; }
@@ -4272,7 +4292,8 @@ function jpTick(m,dt,now){
       m.jlast=0.35; var r=jpMake(m);
       if(r.plan){ m.plan=r.plan; P=m.plan; camCab=true; toast('Diagrama de tiros: '+P.nd+'/'+P.pts.length+' · cámara de cabina','ok'); }
       else if(m.st.estab){
-        if(r.err==='far') toastRate('Acércate al frente: está a '+r.d.toFixed(0)+' m (máx. '+JP_DMAX+' m)','jfar',4);
+        if(r.err==='route') toastRate('Galería con tránsito: el diagrama de tiros solo se activa dentro de un frente de avance (bahía de perforación)','jfar',5,'bad');
+        else if(r.err==='far') toastRate('Acércate al frente: está a '+r.d.toFixed(0)+' m (máx. '+JP_DMAX+' m)','jfar',4);
         else if(r.err==='close') toastRate('Retrocede: el frente está a '+r.d.toFixed(1)+' m (mín. '+JP_DMIN+' m)','jfar',4);
         else if(r.err==='none') toastRate('Sin frente de roca adelante: enfrenta la pared del frente','jfar',4);
       }
@@ -4280,6 +4301,7 @@ function jpTick(m,dt,now){
   }
   if(P){
     jpAimCalc(m);
+    jpAutoZoom(m,now);
     var pu=0.75+0.25*Math.sin(now*0.008); P.pts.forEach(function(q){ if(!q.done) q.ring.material.opacity=pu; });
     if(now-jpLast>90){ jpLast=now; jpCv.hidden=false; document.body.classList.add('jp'); document.body.classList.remove('rb'); jpDraw(m); }
   } else { m.aim=null; jpCv.hidden=true; document.body.classList.remove('jp','rb'); if(jpZoom) jpSetZoom(false); }
@@ -4825,6 +4847,7 @@ function opsNext(){
 }
 function opsObjective(){
   var mo=lv.radio?rdObjective():null; if(mo) return mo;
+  if(lv.x9&&cy){ var cs=cyStepText(); if(cs) return cs; }
   var T=opsNext();
   if(!T) return 'Tareas completas: conduce a Sala de Control';
   if(T.id==='pax'&&mode==='drive'&&cur&&cur.type==='bus') return 'Liebre de personal: espera llamados por radio o pide el servicio en la radio ('+Math.floor(opsDone.pax+1e-6)+'/'+T.n+')';
@@ -4999,7 +5022,8 @@ var RD_WORK={jumbo:{need:2,txt:'perfora 2 tiros con estabilizadores bajos'},mixe
 
 /* ---------- grafo y rutas ---------- */
 /* la galería media es el corredor del convoy: las rutas la evitan para no quedar atrapadas con él */
-function rdW(u,q){ return q.d+((nodes[u][1]===300&&nodes[q.to][1]===300)?10000:0); }
+var rdBan=null;   /* v50: tramos vetados (taco de tránsito) al calcular una ruta alternativa */
+function rdW(u,q){ return q.d+((nodes[u][1]===300&&nodes[q.to][1]===300)?10000:0)+((rdBan&&rdBan[u+'>'+q.to])?10000:0); }
 function rdDijk(src){
   var n=nodes.length, d=[], done=[], i, k;
   for(i=0;i<n;i++){ d.push(1e9); done.push(false); } d[src]=0;
@@ -5044,8 +5068,10 @@ function rdRouteTick(dt){
 }
 
 /* ---------- vehículos autónomos sobre un tramo de la red ---------- */
-function rdTripPath(nl){
+function rdTripPath(nl,pre,tail){
   var P=nl.map(function(i){ return [nodes[i][0],nodes[i][1]]; }), i;
+  if(tail) P.push(tail);
+  if(pre) P.unshift(pre);   /* v48: el equipo está fuera del grafo: la ruta del guía parte desde su posición */
   if(P.length<2) P.push([P[0][0]+12,P[0][1]]);
   if(P.length<3) P.splice(1,0,[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2]);
   var C=P.slice(); for(i=P.length-2;i>=1;i--) C.push(P[i]);
@@ -5090,6 +5116,7 @@ function rdClearEntities(){
   ais.filter(function(a){ return a.dyn; }).forEach(rdKillAI);
   rdParked.forEach(function(p){ if(p.mesh.parent) p.mesh.parent.remove(p.mesh); var k=solids.indexOf(p.solid); if(k>=0) solids.splice(k,1); }); rdParked=[];
   rdCalled.forEach(function(m){ var k=fleet.indexOf(m); if(k>=0) fleet.splice(k,1); k=solids.indexOf(m.solid); if(k>=0) solids.splice(k,1); if(m.g.parent) m.g.parent.remove(m.g); }); rdCalled=[];
+  cyAux.slice().forEach(cyRemoveM); cyOut=[];
   rdBlink=[];
   lights.forEach(function(Lg){ if(Lg.off0!==undefined){ Lg.off=Lg.off0; } });
 }
@@ -5135,10 +5162,10 @@ function rdWorkInfo(t){
   }
   if(t==='jumbo'&&lv.x9&&cy&&cy.st!=='drill'){      /* v46: el jumbo encadena las misiones del ciclo minero */
     var dF=Math.hypot(veh.x-cy.F[0],veh.z-cy.F[1]);
-    if(cy.st==='charge'||cy.st==='stem'){
-      if(dF>=CY_ZONE+3){ rdWorkWhy='el jumbo ya está fuera de la zona del frente: espera que carguen y rellenen los tiros'; return null; }
+    if(cy.st==='charge'||cy.st==='ubt'||cy.st==='exit'||cy.st==='tie'){
+      if(dF>=CY_ZONE+3){ rdWorkWhy='el jumbo ya está fuera de la zona del frente: espera que carguen los tiros y amarren'; return null; }
       var pp=cy.post||cyPickPost();
-      return {site:site('puesto de seguridad',pp[0],pp[1]),W:{need:0,txt:'retira el jumbo al puesto de seguridad (círculo), a más de '+CY_ZONE+' m del frente, mientras cargan y rellenan los tiros',evt:'clear',rad:13,msg:'Jumbo retirado del frente'},cyc:1};
+      return {site:site('puesto de seguridad',pp[0],pp[1]),W:{need:0,txt:'retira el jumbo al puesto de seguridad (círculo), a más de '+CY_ZONE+' m del frente, mientras cargan los tiros y amarran',evt:'clear',rad:13,msg:'Jumbo retirado del frente'},cyc:1};
     }
     if(cy.st==='blast'&&cy.post){
       return {site:site('puesto de tronadura',cy.post[0],cy.post[1]),W:{need:1,txt:'ve al puesto de tronadura, despeja la zona de '+CY_ZONE+' m y ejecuta la tronadura (sirena, conectar, detonar)',evt:'blast',rad:13,msg:'Tronadura ejecutada'},cyc:1};
@@ -5146,7 +5173,7 @@ function rdWorkInfo(t){
     rdWorkWhy='el ciclo sigue sin el jumbo (marina en curso): vuelve a perforar cuando el frente avance'; return null;
   }
   if(RD_WORK[t]){
-    arr=P; if(t==='jumbo'||t==='robo'){ var fr=P.filter(function(p){ return /frente/i.test(p.n); }); if(fr.length) arr=fr; }
+    arr=P; if(t==='jumbo'||t==='robo'){ var fr=P.filter(function(p){ return t==='jumbo'?!!p.face:(/frente/i.test(p.n)&&!p.face); }); if(fr.length) arr=fr; }
     if(!arr.length) return null;
     var far=arr.filter(function(p){ var u=rdPlacePos(p); return ndist(u[0],u[1])>30; }), S=rdPick(far.length?far:arr), w=RD_WORK[t];
     if(t==='jumbo'&&lv.x9){   /* v46: en los niveles con ciclo, perforar = completar el frente (8 tiros); sigue el ciclo minero */
@@ -5163,7 +5190,10 @@ function rdWorkInfo(t){
     arr=fleet.filter(function(m){ return m!==cur&&!m.isCar&&m.type!=='pickup'&&m.fuel0!==undefined&&m.fuel0<0.5&&!m.fed&&floor0(m.x,m.z); }); if(!arr.length) return null;
     q=rdPick(arr); return {site:site(q.S.name+' (poco combustible)',q.x,q.z),W:{need:1,txt:'abastece al '+q.S.name+': acércate a menos de 10 m, detente y mantén Abastecer',evt:'petro',rad:13}};
   }
-  if(t==='ubt'){ rdWorkWhy='la UBT rellena los tiros sola (automática, sin minijuego)'; return null; }
+  if(t==='ubt'){
+    if(!cy||cy.st!=='ubt'){ rdWorkWhy=cy&&(cy.st==='drill'||cy.st==='charge')?'aún no están cargados los tiros: espera la camioneta de explosivos':'la UBT no tiene faena ahora'; return null; }
+    return {site:site('frente perforado',cy.F[0],cy.F[1]),W:{need:1,txt:'carga gelatina en 1 tiro: retrocede al frente, apunta la manguera a un tiro cargado y mantén Cargar gelatina',evt:'ubt',rad:17}};
+  }
   if(t==='expl'){
     if(!cy||cy.st!=='charge'){ rdWorkWhy=cy&&cy.st!=='drill'?'los tiros ya están cargados':'no hay frente perforado: el jumbo debe perforar '+CY_N+' tiros primero'; return null; }
     return {site:site('frente perforado',cy.F[0],cy.F[1]),W:{need:1,txt:'carga explosivo en 1 tiro del frente: reversa hasta la frente, abre la escotilla, apunta la manguera y mantén Cargar',evt:'expl',rad:17}};
@@ -5254,6 +5284,18 @@ function rdComplete(msg){
 }
 function rdOnVeh(){ return mode==='drive'&&cur&&(cur.type==='pickup'||cur.type==='bus'); }
 function rdHintSay(key,msg,sec){ var t=rdT; if(rdHint[key]&&t-rdHint[key]<sec) return; rdHint[key]=t; toast(msg); }
+/* v48: nada ni nadie debe interponerse entre la camioneta guía y el equipo escoltado (mismo carril, o persona sobre la ruta) */
+function rdGapBlock(L,ps){
+  var lo=ps+1, hi=L.s-(L.hl||2.5)-0.5, k, b, pr, hiS=Math.min(L.path.total-1,L.s+6);
+  if(hi<=lo) return null;
+  for(k=0;k<ais.length;k++){ b=ais[k]; if(b===L||b.uT||(b.esc&&b.lead===L)) continue;
+    if(Math.abs(b.x-veh.x)>60||Math.abs(b.z-veh.z)>60) continue;
+    pr=rdProj(L.path,b.x,b.z,0,hiS); if(pr.d<2.2&&pr.s>lo&&pr.s<hi) return 'un vehículo'; }
+  for(k=0;k<peds.length;k++){ b=peds[k]; if(b.flag||b.hide||(b.rf&&b.rf.arr)) continue;
+    if(Math.abs(b.x-veh.x)>60||Math.abs(b.z-veh.z)>60) continue;
+    pr=rdProj(L.path,b.x,b.z,0,hiS); if(pr.d<2.8&&pr.s>lo&&pr.s<hi){ rdGapBlock.ped=b; return 'una persona'; } }
+  return null;
+}
 function rdMsnTick(dt){
   escCorr=null;
   var M=rdMsn; if(!M) return;
@@ -5295,10 +5337,11 @@ function rdMsnTick(dt){
   } else if(M.type==='escortReq'){
     var L=M.lead, S=M.site, SP=rdPlacePos(S), dS=Math.hypot(veh.x-SP[0],veh.z-SP[1]);
     if(L){
-      var p2=rdProj(L.path,veh.x,veh.z,0,Math.min(L.path.total-1,L.s+30)), g2=L.s-p2.s;
-      if(L.s>=L.path.sEnd-0.8){ L.spd=0; if(dS<38){ rdKillAI(L); M.lead=null; toast('El guía se retira: estaciónate en el círculo'); } }
-      else if(p2.d<18&&g2>4&&g2<55) L.spd=M.cruise;
-      else { L.spd=0; if(p2.d>=18) rdHintSay('r1','El guía espera: vuelve a la ruta',7); else if(g2<=4) rdHintSay('r2','Estás sobre el guía: déjalo avanzar',7); else rdHintSay('r3','Vas muy atrás: el guía te espera',7); }
+      var p2=rdProj(L.path,veh.x,veh.z,0,Math.min(L.path.total-1,L.s+30)), g2=L.s-p2.s, gm=M.gMin||9, bl=(rdGapBlock.ped=null,rdGapBlock(L,p2.s));
+      if(bl==='una persona'&&rdGapBlock.ped){ M.pbT=(M.pbT||0)+dt; if(M.pbT>5&&!rdGapBlock.ped.rf){ pedSendRefuge(rdGapBlock.ped); M.pbT=2; } } else M.pbT=0;   /* la persona parada en la ruta se va al refugio */
+      if(L.s>=L.path.sEnd-0.8){ L.spd=0; if(dS<(S.face?60:38)){ rdKillAI(L); M.lead=null; toast('El guía se retira: estaciónate en el círculo'); } }
+      else if(p2.d<18&&g2>gm-3&&g2<gm+20&&!bl) L.spd=(g2>gm+10)?M.cruise*0.5:M.cruise;   /* v48: el guía no se aleja más de ~25-30 m: siempre dentro de la pantalla */
+      else { L.spd=0; if(p2.d>=18) rdHintSay('r1','El guía espera: vuelve a la ruta',7); else if(bl) rdHintSay('r4','El guía espera: '+bl+' entre la camioneta y tu equipo',6); else if(g2<=gm-3) rdHintSay('r2','Estás sobre el guía: déjalo avanzar',7); else rdHintSay('r3','Vas muy atrás: el guía te espera',7); }
     }
     if(M.stage===0){ if(mode==='drive'&&dS<(M.rad||13)&&sp<0.6){ M.stage=1; toast('En faena: '+M.workTxt,'ok'); } }
     else if(M.work>=M.need-1e-6) rdComplete(M.cmsg||('Trabajo en '+S.n+' completado'));
@@ -5349,11 +5392,13 @@ function rdStartEscortReq(site,opt){
   if(rdMsn){ rdSay('Ya tienes una misión activa'); return; }
   if(!rdHeavyNow()){ rdSay('Sube a un equipo pesado para pedir escolta'); return; }
   var nl=rdRouteFromPos(veh.x,veh.z,site.node); if(nl.length<2) nl=[nl[0],rdNodeRoute(nl[0],rdNearNode(veh.x+40,veh.z))[1]||nl[0]];
-  var path=rdTripPath(nl), sP=rdProj(path,veh.x,veh.z,0,Math.min(path.total-1,60)).s, s0=Math.max(10,sP+16);
+  var path=rdTripPath(nl), pj=rdProj(path,veh.x,veh.z,0,Math.min(path.total-1,60));
+  if(pj.d>6&&pj.d<150){ path=rdTripPath(nl,[veh.x,veh.z]); pj=rdProj(path,veh.x,veh.z,0,Math.min(path.total-1,60)); }
+  var sP=pj.s, gMin=(cur.S.hl||4)+5, s0=Math.max(10,sP+gMin+7);   /* v48: el guía aparece justo delante, a la vista */
   if(s0>path.sEnd-4) s0=Math.max(10,path.sEnd-4);
   var cr=Math.max(3.5,Math.min(7,cur.S.VMAX*0.7)), near=!!(opt&&opt.near), lead=near?null:rdSpawnAI('pickup',{body:0xefefe9,stripe:0x1d5fa8},path,s0,0);
   var W=(opt&&opt.W)||RD_WORK[cur.type]||RD_WORK.bus;
-  rdMsn={type:'escortReq',stage:0,site:site,lead:lead,cruise:cr,work:0,need:W.need,workTxt:W.txt,machine:cur,hold:0,evt:W.evt,rad:W.rad||13,cmsg:W.msg};
+  rdMsn={type:'escortReq',stage:0,site:site,lead:lead,cruise:cr,work:0,need:W.need,workTxt:W.txt,machine:cur,hold:0,evt:W.evt,rad:W.rad||13,cmsg:W.msg,gMin:gMin};
   if(lead&&BG_RE.test(cur.type)){ var pS=cur.S; lead.yl=true; lead.yg={m:[lead,{px:true,hl:pS.hl||6,hw:pS.hw||2,get x(){ return (rdMsn&&rdMsn.type==='escortReq'&&mode==='drive')?veh.x:1e9; },get z(){ return (rdMsn&&rdMsn.type==='escortReq'&&mode==='drive')?veh.z:1e9; }}],big:true}; }   /* v36 */
   rdSetRoute(site,true); rdView='main'; rdOpen=false; $('radioP').hidden=true;
   toast(lead?'Escolta en camino: sigue a la camioneta guía hacia '+site.n:'Faena aceptada: detente en el círculo de '+site.n+' para comenzar','ok'); rdUI();
@@ -5713,7 +5758,7 @@ SPEC.petro={name:'Camión petrolero',eye:[-0.55,2.78,3.4],noAuto:1,hw:1.3,hl:4.8
 SPEC.expl={name:'Camioneta de explosivos',eye:[-0.4,1.66,0.1],noAuto:1,hw:1.0,hl:2.45,L:3.0,ENG:5.6,VMAX:16,VREV:3.5,BRK:11,SM:0.62,offs:[1.55,-1.45],pr:1.0,tf:1.55,tr:1.45,cam:7.2,camH:3.1,look:1.2,ahead:5,snd:44,
   ctl:[{id:'hatch',lbl:'Escotilla',ic:'▤',k:'t'},{id:'bL',lbl:'Manguera',ic:'◀',k:'h'},{id:'bR',lbl:'Manguera',ic:'▶',k:'h'},{id:'bU',lbl:'Manguera',ic:'▲',k:'h'},{id:'bD',lbl:'Manguera',ic:'▼',k:'h'},{id:'chg',lbl:'Cargar',ic:'✹',k:'h'},{id:'beacon',lbl:'Baliza',ic:'◉',k:'t'}]};
 SPEC.ubt={name:'UBT fábrica de explosivos',eye:[0,3.5,-4.15,1],hw:1.35,hl:5.2,L:6.0,ENG:2.9,VMAX:11,VREV:2.8,BRK:7,SM:0.44,offs:[3.9,-4.3],pr:1.35,tf:3.2,tr:3.2,cam:11.5,camH:4.5,look:1.8,ahead:5,snd:32,
-  ctl:[{id:'beacon',lbl:'Baliza',ic:'◉',k:'t'}]};
+  ctl:[{id:'bL',lbl:'Manguera',ic:'◀',k:'h'},{id:'bR',lbl:'Manguera',ic:'▶',k:'h'},{id:'bU',lbl:'Manguera',ic:'▲',k:'h'},{id:'bD',lbl:'Manguera',ic:'▼',k:'h'},{id:'chg',lbl:'Cargar gelatina',ic:'✹',k:'h'},{id:'beacon',lbl:'Baliza',ic:'◉',k:'t'}]};
 SPEC.camion={name:'Camión de bajo perfil',eye:[-0.55,2.78,3.3],noAuto:1,hw:1.4,hl:4.6,L:5.4,ENG:3.4,VMAX:12.5,VREV:3.0,BRK:8,SM:0.46,offs:[3.6,-3.8],pr:1.4,tf:3.0,tr:3.0,cam:11,camH:4.3,look:1.6,ahead:5,snd:34,
   ctl:[{id:'tip',lbl:'Volquear',ic:'⤒',k:'t'},{id:'beacon',lbl:'Baliza',ic:'◉',k:'t'}]};
 SPEC.pluma={name:'Camión pluma',eye:[0,3.45,-0.1,1],hw:1.3,hl:4.9,L:5.6,ENG:3.1,VMAX:12,VREV:2.8,BRK:7,SM:0.46,offs:[3.6,-4.0],pr:1.3,tf:3.0,tr:3.0,cam:11.5,camH:4.6,look:1.8,ahead:5,snd:32,
@@ -5725,7 +5770,7 @@ function xTasks(T){
   T.push({id:'fuel',n:2,eq:'petro',name:'Camión petrolero',sh:'Abastecer',txt:'cargar combustible a 2 equipos con poco estanque'});
   if(T[0]&&T[0].id==='holes'){ T[0].n=CY_N; T[0].txt='perforar los '+CY_N+' tiros del frente (anillos rojos)'; }
   T.push({id:'chg',n:CY_N,eq:'expl',name:'Camioneta de explosivos',sh:'Cargar tiros',txt:'cargar explosivo en los tiros perforados con la manguera de carga'});
-  T.push({id:'stm',n:1,eq:'ubt',name:'UBT (automática)',sh:'Retacado',txt:'la UBT rellena los tiros sola, sin minijuego'});
+  T.push({id:'stm',n:CY_N,eq:'ubt',name:'UBT fábrica de explosivos',sh:'Gelatina',txt:'cargar explosivo gelatinoso en los tiros con la manguera de la UBT'});
   T.push({id:'blt',n:1,eq:'any',name:'Tronadura',sh:'Detonar',txt:'retirar equipos a 45 m, ir al puesto de tronadura y detonar'});
   T.push({id:'muk',n:CY_NEED,eq:'lhd',name:'Marina',sh:'Marina',txt:'cargar la marina con LHD o camión y botarla en el pique más cercano'});
   T.push({id:'crn',n:2,eq:'pluma',name:'Camión pluma',sh:'Pluma',txt:'mover 2 cajas de la plataforma A a la B'});
@@ -5871,12 +5916,30 @@ function opExpl(m,o){
 }
 function opUBT(m,o){
   var P=new Parts(); mkUBT(P,{nobeacon:true}); var g=P.build(); m.g=g;
-  var pit=jt(g,0,3.2,-4.85), B=new Parts();
-  B.box(0.34,0.34,6.2,0xdedede,0,0,-3.1); B.box(0.12,0.12,6.0,0x222222,0,0.24,-3.1); pit.add(B.build()); pit.rotation.x=0.3;
+  var yawG=jt(g,0,3.2,-4.85), pitchG=jt(yawG,0,0,0), B=new Parts();
+  B.box(0.34,0.34,6.2,0xdedede,0,0,-3.1); B.box(0.12,0.12,6.0,0x222222,0,0.24,-3.1); pitchG.add(B.build());
+  var tip=jt(pitchG,0,0,-6.3), TP=new Parts(); TP.box(0.2,0.2,0.45,0xe9d95a,0,-0.06,-0.15); tip.add(TP.build());
   var bcn=xBeacon(m,0,3.1,3.9,'a');
-  m.sup=1; m.sup0=1;
-  m.upd=function(dt,now){ bcn(now); };
-  m.reset=function(){ m.st={beacon:true}; };
+  m.sup=1; m.sup0=1; m.yaw=0; m.pit=0.3; m.chT=0; m.tipPos=function(){ var w=wpos(tip); return [w.x,w.y,w.z]; };
+  m.upd=function(dt,now){
+    bcn(now);
+    var on=m.on;
+    if(on){ if(INP.bL) m.yaw+=0.6*dt; if(INP.bR) m.yaw-=0.6*dt; if(INP.bU) m.pit+=0.5*dt; if(INP.bD) m.pit-=0.5*dt; }
+    m.yaw=clampf(m.yaw,-1.2,1.2); m.pit=clampf(m.pit,-0.15,1.3); yawG.rotation.y=m.yaw; pitchG.rotation.x=m.pit;
+    if(!(on&&INP.chg)){ m.chT=0; return; }
+    if(!cy||cy.st!=='ubt'){ toastRate(cy&&cy.st==='charge'?'Primero deben cargarse los tiros con la camioneta de explosivos':(cy&&cy.st==='drill'?'No hay frente perforado todavía':'Ya no quedan tiros por cargar con gelatina'),'ubn',3); m.chT=0; return; }
+    if(Math.abs(veh.v)>0.3){ toastRate('Detén la UBT para cargar','ubs',3); m.chT=0; return; }
+    var w=wpos(tip), tx=w.x, ty=w.y, tz=w.z, bi=-1, bd=3.6, ix=cyIdx(), i;
+    for(i=0;i<ix.length;i++){ var k=ix[i]; if(cy.ub[k]) continue; var d=Math.hypot(holeList[k][0]-tx,holeList[k][1]-ty,holeList[k][2]-tz); if(d<bd){ bd=d; bi=k; } }
+    if(bi<0){ toastRate('Acerca la punta de la manguera (amarilla) a un tiro cargado sin gelatina','ubh',3); m.chT=0; return; }
+    m.chT+=dt; fxN.emit(tx,ty,tz,rnd(0.5),rnd(0.5),rnd(0.5),0.5,0.1,0.22,0.95,0.9,0.4,0.8,0,0);
+    if(m.chT>=2.2){
+      m.chT=0; cy.ub[bi]=true; cy.ubn++; opsDone.stm=cy.ubn;
+      var hm=holeMeshes[bi]; if(hm){ hm.material=new THREE.MeshBasicMaterial({color:0xe9d95a}); hm.scale.setScalar(1.9); }
+      rdWorkEvt('ubt'); toast('Gelatina cargada '+cy.ubn+'/'+CY_N,'ok');
+    }
+  };
+  m.reset=function(){ m.st={beacon:true}; m.yaw=0; m.pit=0.3; m.chT=0; };
 }
 function opPluma(m,o){
   var P=new Parts(); mkPluma(P,{nobeacon:true,nofold:true}); var g=P.build(); m.g=g;
@@ -5925,6 +5988,7 @@ function TASKS_n(id){ for(var i=0;i<TASKS.length;i++) if(TASKS[i].id===id) retur
 
 /* ============ v45: CICLO DE AVANCE DE FRENTE — perforar (jumbo) → cargar (camioneta de explosivos) → retacar (UBT automática) → detonar → marina (LHD / camión) → pique más cercano ============ */
 var CY_N=8, CY_NEED=8, CY_ZONE=45, CY_POST=58, CY_POOL=12, CY_SLACK=12;
+var cyAux=[], cyOut=[];
 var cy=null, cyAdv=0, cyShake=0, cyAmp=0.5, cyFlash=0, cyFlA=1, cyGA=0, cyMk=null, cyG=null, cyPm=null;
 var cyBl={s:0,sir:0,hd:0,cd:0,h1:false,h3:false,tap2:false,key:''};
 
@@ -5934,6 +5998,7 @@ function cyIdx(){
   return r;
 }
 function cyClear(){
+  cyAux.slice().forEach(function(m){ if(!(cur===m&&mode==='drive')) cyRemoveM(m); });
   cy=null; cyShake=0; cyFlash=0; cyGA=0;
   if(cyMk&&cyMk.parent) cyMk.parent.remove(cyMk); cyMk=null;
   if(cyPm&&cyPm.parent) cyPm.parent.remove(cyPm); cyPm=null;
@@ -5954,6 +6019,8 @@ function cyMarks(){
     cyRing(g,cy.post[0],cy.post[1],3.0,3.6,0xff9a1a,0.95,H);
     cyRing(g,cy.F[0],cy.F[1],CY_ZONE-0.5,CY_ZONE,0xff3b2f,0.55,0);
   }
+  if(cy.st==='tie') cy.tp.forEach(function(q){ if(!q.done) cyRing(g,q.x,q.z,0.8,1.2,0x35d0ff,0.9,H*0.7); });
+  if(cy.st==='blast'&&cy.lineOk===false&&cy.lp) cyRing(g,cy.lp[0],cy.lp[1],0.9,1.4,0x35d0ff,0.95,H);
   if(cy.st==='muck'){
     if(cy.pq) cyRing(g,cy.pq.x,cy.pq.z,cy.pq.R+0.4,cy.pq.R+1.1,0xffb300,0.95,H);
     cyRing(g,cy.pile.x,cy.pile.z,cy.pile.R+8.6,cy.pile.R+9.0,0x35d0ff,0.55,0);
@@ -5983,7 +6050,7 @@ function cyStart(){
   var F=[sx/n,sz/n];
   fleet.forEach(function(m){ if(m.type!=='jumbo') return; var d=Math.hypot(m.x-F[0],m.z-F[1]); if(d<bd){ bd=d; hd=m.h; } });
   if(hd===null){ hd=0; }
-  cy={st:'drill',F:F,fy:groundY(F[0],F[1]),hd:hd,sx:Math.sin(hd),cz:Math.cos(hd),stT:0,gas:0,rem:0,hauled:0,pile:null,pq:null,post:null,fin:0,lost:0,smk:0,tIn:0,d0:0};
+  cy={arr:{},pp:{},ub:{},ubn:0,tp:[],lineOk:true,lp:null,st:'drill',F:F,fy:groundY(F[0],F[1]),hd:hd,sx:Math.sin(hd),cz:Math.cos(hd),stT:0,gas:0,rem:0,hauled:0,pile:null,pq:null,post:null,fin:0,lost:0,smk:0,tIn:0,d0:0};
 }
 function cyPickPost(){
   var N=lv.nodes||[], i, best=null, bd=1e9, F=cy.F, fl=floorAt(F[0],F[1]);
@@ -6005,7 +6072,8 @@ function cyZone(){
   for(i=0;i<fleet.length;i++){ var m=fleet[i]; if(m===cur&&mode==='drive') continue; d=Math.hypot(m.x-F[0],m.z-F[1]); if(d<CY_ZONE) zone.push(m); }
   var nAI=0; for(i=0;i<ais.length;i++){ d=Math.hypot(ais[i].x-F[0],ais[i].z-F[1]); if(d<CY_ZONE-3) nAI++; }
   var pd=Math.hypot(veh.x-F[0],veh.z-F[1]);
-  return {z:zone,nAI:nAI,pd:pd,base:zone.length===0&&pd>=CY_POST,ok:zone.length===0&&nAI===0&&pd>=CY_POST};
+  var lo=cy.lineOk!==false;
+  return {z:zone,nAI:nAI,pd:pd,base:lo&&zone.length===0&&pd>=CY_POST,ok:lo&&zone.length===0&&nAI===0&&pd>=CY_POST,lo:lo};
 }
 function cyHaul(u){
   if(!cy||cy.st!=='muck'||u<=0) return;
@@ -6062,22 +6130,103 @@ function cyGhostTick(dt,now){
   }
   return t>=T;
 }
+
+/* ============ v49: ciclo automático — llega la camioneta de explosivos, luego la UBT (minijuego gelatina), amarre a pie, evacuación, línea y detonación ============ */
+function cyPt(d,u){   /* punto a d m delante del frente (hacia fuera) y u m a un lado */
+  var rx=-cy.cz, rz=cy.sx, k, x, z;
+  for(k=d;k>=1;k-=0.5){ x=cy.F[0]-cy.sx*k+rx*u; z=cy.F[1]-cy.cz*k+rz*u; if(pointOpen(x,z)) return [x,z]; }
+  return [cy.F[0]-cy.sx*1.5,cy.F[1]-cy.cz*1.5];
+}
+function cyRemoveM(m){
+  var k=fleet.indexOf(m); if(k>=0) fleet.splice(k,1); k=solids.indexOf(m.solid); if(k>=0) solids.splice(k,1);
+  if(m.g&&m.g.parent) m.g.parent.remove(m.g); k=cyAux.indexOf(m); if(k>=0) cyAux.splice(k,1);
+  if(cy){ if(cy.expl===m) cy.expl=null; if(cy.ubt===m) cy.ubt=null; }
+}
+function cyPlace(type,p){
+  var m=makeMachine(type,{x:p.x,z:p.z,psi:p.psi}); m.fuel0=m.fuel=0.8; cyAux.push(m); cy[type]=m; return m;
+}
+function cyArrive(type){
+  var T=cyPt(17,0), ok=false, a;
+  if(lv.radio&&typeof nodes!=='undefined'&&nodes.length>3){
+    try{
+      var fn=rdNearNode(cy.F[0],cy.F[1]), dd=rdDijk(fn), cands=[0,14,16,12,7].filter(function(c){ return c<nodes.length; }), st=-1, bd=1e9;
+      cands.forEach(function(c){ if(dd[c]>=90&&dd[c]<bd){ bd=dd[c]; st=c; } });
+      if(st<0){ st=cands[0]; cands.forEach(function(c){ if(dd[c]>dd[st]) st=c; }); }
+      var nl=rdNodeRoute(st,fn), path=rdTripPath(nl,null,cyPt(21,0)), pr=rdProj(path,T[0],T[1],path.total*0.5,path.total*0.96);
+      path.sEnd=pr.s; var s0=Math.max(12,path.sEnd-120), q0;
+      for(;s0>12;s0-=10){ q0=pathAt(path,s0); if(Math.hypot(q0.x-veh.x,q0.z-veh.z)>70) break; }   /* aparece a ~120 m del frente y fuera de tu vista */
+      a=rdSpawnAI(type,{},path,s0,9); cy.arr[type]={a:a,path:path,wt:0}; cy.pp[type]=path; ok=true;
+    }catch(e){ ok=false; }
+  }
+  if(!ok){ cyPlace(type,{x:T[0],z:T[1],psi:cy.hd+PI}); toast(type==='expl'?'Camioneta de explosivos en el frente: súbete y carga los tiros':'UBT en el frente: súbete y carga la gelatina','ok'); }
+  else toast(type==='expl'?'La camioneta de explosivos viene en camino al frente':'La UBT viene en camino al frente','ok');
+}
+function cyLeave(type){
+  var m=cy&&cy[type]; if(!m||(cur===m&&mode==='drive')) return;
+  var P=cy.pp&&cy.pp[type];
+  if(P&&P.total){ var pr=rdProj(P,m.x,m.z,P.total*0.5,P.total*0.96), a=rdSpawnAI(type,{},P,Math.min(P.total-10,pr.s+1.5),8); cyOut.push(a); }
+  cyRemoveM(m);
+}
+function cyArrTick(dt){
+  var k, r, a, rem, pose;
+  for(k in cy.arr){
+    r=cy.arr[k]; a=r.a; rem=r.path.sEnd-a.s; a.ex=true;
+    r.t=(r.t||0)+dt;
+    if(r.t>12&&rem>70&&Math.hypot(a.x-veh.x,a.z-veh.z)>55){ a.s=a.s+(rem-60)*0.8; a.v=3; placeAI(a,0,true); r.t=0; }   /* si el tráfico lo demora lejos de tu vista, se adelanta */
+    if(a.s>=r.path.sEnd-0.8||(rem<40&&a.v<0.3&&(r.wt+=dt)>3)){
+      pose={x:a.x,z:a.z,psi:cy.hd+PI}; rdKillAI(a); delete cy.arr[k]; cyPlace(k,pose);
+      toast(k==='expl'?'Llegó la camioneta de explosivos: súbete, abre la escotilla y carga los tiros':'Llegó la UBT: súbete y carga la gelatina con la manguera','ok');
+    } else if(!(rem<40&&a.v<0.3)) r.wt=0;
+  }
+}
+function cyOutTick(){
+  var i, a;
+  for(i=cyOut.length-1;i>=0;i--){ a=cyOut[i]; if(ais.indexOf(a)<0||a.s>=a.path.total-8||Math.hypot(a.x-veh.x,a.z-veh.z)>260){ rdKillAI(a); cyOut.splice(i,1); } }
+}
+function cyTieSetup(){
+  cy.tp=[-4.2,-1.4,1.4,4.2].map(function(u){ var p=cyPt(2.6,u); return {x:p[0],z:p[1],t:0,done:false}; });
+  cy.lp=cyPt(14,0);
+}
+function cyTieTick(dt){
+  var foot=(mode==='foot'), done=0, near=false;
+  cy.tp.forEach(function(q){
+    if(q.done){ done++; return; }
+    var d=Math.hypot(veh.x-q.x,veh.z-q.z); if(d<5) near=true;
+    if(foot&&d<1.7){ q.t+=dt; if(q.t>=2){ q.done=true; done++; cyMarks(); toast('Amarre '+done+'/'+cy.tp.length,'ok'); } }
+    else q.t=Math.max(0,q.t-dt*2);
+  });
+  if(!foot&&near) toastRate('Baja del equipo (botón BAJAR) y camina a pie hasta los anillos celestes para amarrar','tie1',5);
+  if(done>=cy.tp.length){
+    cy.post=cyPickPost(); cy.lineOk=false; cy.lt=0; cySet('blast'); rdJumboKick();
+    toast('Amarre completo. Aborda los equipos y sácalos de la zona de '+CY_ZONE+' m; luego vuelve a pie al anillo celeste del frente y conecta la línea','ok');
+  }
+}
+function cyStepText(){
+  if(!cy) return null;
+  if(cy.st==='exit') return 'Ciclo minero: baja de la UBT (botón BAJAR), se retirará sola';
+  if(cy.st==='tie'){ var n=0; cy.tp.forEach(function(q){ if(q.done) n++; }); return 'Amarre ('+n+'/'+cy.tp.length+'): a pie, párate 2 s en cada anillo celeste del frente'; }
+  if(cy.st==='blast'&&cy.lineOk===false){ var S=cyZone(); return S.z.length?'Tronadura: aborda y retira los equipos de la zona de '+CY_ZONE+' m del frente (quedan '+S.z.length+')':'Tronadura: vuelve a pie al anillo celeste del frente y mantente 2 s para conectar la línea de amarre'; }
+  return null;
+}
 function cyTick(dt,now){
   var i, ix;
+  cyOutTick();
   if(cy===null){ if(holeList.length>0) cyStart(); else return; }
+  cyArrTick(dt);
   if(cy.st==='drill'){
-    ix=cyIdx(); if(ix.length>=CY_N){ cySet('charge'); toast('Frente perforado ('+ix.length+' tiros): lleva la camioneta de explosivos y carga los tiros','ok'); rdCyDone('drill'); rdJumboKick(); }
+    ix=cyIdx(); if(ix.length>=CY_N){ cySet('charge'); rdCyDone('drill'); rdJumboKick(); toast('Frente perforado ('+ix.length+' tiros): retira el jumbo; la camioneta de explosivos llega sola','ok'); cyArrive('expl'); }
   } else if(cy.st==='charge'){
     if(opsDone.chg>=CY_N-1e-6){
-      cy.stT=0; cy.d0=16; for(i=17;i<=34;i++){ if(!pointOpen(cy.F[0]-cy.sx*i,cy.F[1]-cy.cz*i)) break; cy.d0=i; }
-      cySet('stem'); toast('Tiros cargados: la UBT entra sola a rellenarlos (sin minijuego)','ok'); rdWorkEvt('expl');
+      cy.ub={}; cy.ubn=0; opsDone.stm=0; cySet('ubt'); rdWorkEvt('expl');
+      toast('Tiros cargados. Llega la UBT: súbete y carga la gelatina; la camioneta de explosivos se retira sola','ok'); cyArrive('ubt');
     }
-  } else if(cy.st==='stem'){
-    cy.stT+=dt;
-    if(cyGhostTick(dt,now)){
-      cyGhost(false); opsDone.stm=1; cy.post=cyPickPost(); cySet('blast'); rdJumboKick();
-      toast('Tiros rellenados. Retira los equipos a más de '+CY_ZONE+' m del frente y ve al puesto de tronadura (círculo naranja)','ok');
-    }
+  } else if(cy.st==='ubt'){
+    if(mode==='drive'&&cur&&cur.type==='ubt'&&cy.expl&&cur!==cy.expl&&!cy.exGone){ cy.exGone=1; cyLeave('expl'); toast('La camioneta de explosivos se retira del frente','ok'); }
+    if(cy.ubn>=CY_N){ cySet('exit'); rdWorkEvt('ubt'); toast('Gelatina cargada en los '+CY_N+' tiros: baja de la UBT (botón BAJAR); se retirará sola','ok'); }
+  } else if(cy.st==='exit'){
+    if(!(mode==='drive'&&cur&&cur.type==='ubt')){ cyLeave('ubt'); cyTieSetup(); cySet('tie'); toast('La UBT se retira. AMARRE: camina a pie hasta cada anillo celeste del frente y espera 2 s en cada uno','ok'); }
+  } else if(cy.st==='tie'){
+    cyTieTick(dt);
   } else if(cy.st==='blast'){
     cyBlTick(dt);
   } else if(cy.st==='muck'){
@@ -6103,6 +6252,11 @@ function cyTick(dt,now){
   }
 }
 function cyBlTick(dt){
+  if(cy.lineOk===false){
+    var S0=cyZone(), A=cy.lp, nr=(mode==='foot'&&A&&Math.hypot(veh.x-A[0],veh.z-A[1])<1.9);
+    if(nr&&S0.z.length===0&&S0.nAI===0){ cy.lt=(cy.lt||0)+dt; if(cy.lt>=2){ cy.lineOk=true; cyMarks(); toast('Línea de amarre conectada: ve al puesto de tronadura (círculo naranja) y ejecuta la secuencia','ok'); } }
+    else { cy.lt=Math.max(0,(cy.lt||0)-dt*2); if(nr&&S0.z.length) toastRate('Retira primero todos los equipos de la zona de '+CY_ZONE+' m','cyln',4,'bad'); else if(mode!=='foot'&&A&&Math.hypot(veh.x-A[0],veh.z-A[1])<8) toastRate('Baja del equipo (BAJAR) y párate a pie en el anillo celeste','cyln2',5); }
+  }
   var S=cyZone(), B=cyBl;
   if(!S.base){
     if(B.s>0&&B.s<4){ B.s=0; B.cd=0; B.hd=0; toast('Tronadura abortada: la zona o tu posición dejó de ser segura','bad'); }
@@ -6121,17 +6275,18 @@ function cyBlHud(S){
   var B=cyBl, show=(cy&&cy.st==='blast'&&state==='play');
   if(!show){ if(!el.hidden) el.hidden=true; return; }
   var names=S.z.map(function(m){ return m.S.name; }); if(S.nAI) names.push('tráfico ('+S.nAI+')');
-  var key=[B.s,S.ok,S.nAI,names.join('|'),Math.round(S.pd),Math.round(B.sir*5),Math.round(B.hd*5),Math.ceil(B.cd)].join(',');
+  var key=[cy.lineOk===false?1:0,Math.round((cy.lt||0)*5),B.s,S.ok,S.nAI,names.join('|'),Math.round(S.pd),Math.round(B.sir*5),Math.round(B.hd*5),Math.ceil(B.cd)].join(',');
   if(el.hidden) el.hidden=false;
   if(key===B.key) return; B.key=key;
   var c1=$('blc1'), c2=$('blc2'), c3=$('bls');
   c1.className=(names.length?'bad':'ok'); c1.textContent=(names.length?'✖ '+(S.z.length?'Retira de la zona de '+CY_ZONE+' m: ':'Tráfico en la zona: espera ')+names.slice(0,3).join(', ')+(names.length>3?'…':''):'✔ Zona de '+CY_ZONE+' m despejada');
   c2.className=(S.pd>=CY_POST?'ok':'bad'); c2.textContent=(S.pd>=CY_POST?'✔':'✖')+' Tú a '+Math.round(S.pd)+' m del frente (mín. '+CY_POST+' m)';
+  if(cy.lineOk===false){ c2.className='bad'; c2.textContent='✖ Línea de amarre sin conectar: a pie, en el anillo celeste del frente ('+Math.min(100,Math.round((cy.lt||0)/2*100))+' %)'; }
   var en=S.base;
   $('bl1').disabled=!(en&&B.s===0); $('bl2').disabled=!(en&&B.s===1&&S.nAI===0); $('bl3').disabled=!(en&&B.s===2&&S.nAI===0);
   $('bl1').className=(B.s>=1?'done':''); $('bl2').className=(B.s>=2?'done':''); $('bl3').className=(B.s>=3?'done':'');
   $('blbar').style.width=(B.s===0?B.sir/2*100:(B.s===2?B.hd/1.5*100:(B.s>=3?100:0)))+'%';
-  c3.textContent=B.s===0?'1) Mantén SIRENA 2 s':(B.s===1?'2) Toca CONECTAR':(B.s===2?'3) Mantén DETONAR 1,5 s':(B.s===3?'Detonación en '+Math.max(1,Math.ceil(B.cd))+'…':'')));
+  c3.textContent=cy.lineOk===false?'0) Conecta la línea de amarre en el frente':B.s===0?'1) Mantén SIRENA 2 s':(B.s===1?'2) Toca CONECTAR':(B.s===2?'3) Mantén DETONAR 1,5 s':(B.s===3?'Detonación en '+Math.max(1,Math.ceil(B.cd))+'…':'')));
 }
 function cyFx(dt){
   var fo=$('blflash'), go=$('gasov');
@@ -6156,15 +6311,17 @@ function sfxBoom(x,z){
 function cyObjective(T){
   var n=cy?cy.st:'';
   if(T.id==='stm'){
-    if(!cy||cy.st==='drill') return 'Retacado (UBT automática): primero perfora los '+CY_N+' tiros del frente con el jumbo y cárgalos';
-    if(cy.st==='charge') return 'Retacado (UBT automática): primero termina de cargar los tiros ('+Math.floor(opsDone.chg+1e-6)+'/'+CY_N+')';
-    if(cy.st==='stem') return 'La UBT entra sola a rellenar los tiros ('+Math.min(100,Math.round(cy.stT/Math.max(1,(cy.d0-13)/2.5*2+9)*100))+' %): mantente fuera de la galería';
-    return 'Retacado completado';
+    if(!cy||cy.st==='drill') return 'UBT: primero perfora los '+CY_N+' tiros del frente con el jumbo y cárgalos';
+    if(cy.st==='charge') return 'UBT: primero termina de cargar los tiros con la camioneta de explosivos ('+Math.floor(opsDone.chg+1e-6)+'/'+CY_N+')';
+    if(cy.st==='ubt') return 'UBT: retrocede al frente, apunta la manguera a un tiro cargado, detente y mantén Cargar gelatina ('+cy.ubn+'/'+CY_N+')';
+    return 'UBT: gelatina cargada';
   }
   if(T.id==='blt'){
-    if(!cy||cy.st==='drill'||cy.st==='charge'||cy.st==='stem') return 'Tronadura: antes hay que perforar, cargar y rellenar los tiros del frente';
+    if(!cy||cy.st==='drill'||cy.st==='charge'||cy.st==='ubt') return 'Tronadura: antes hay que perforar, cargar los tiros y cargar la gelatina con la UBT';
+    if(cy.st==='exit'||cy.st==='tie') return cyStepText();
     if(cy.st==='blast'){
       var S=cyZone();
+      if(cy.lineOk===false) return cyStepText();
       if(S.z.length) return 'Tronadura: retira los equipos de la zona de '+CY_ZONE+' m del frente (quedan '+S.z.length+')';
       if(S.pd<CY_POST) return 'Tronadura: ve al puesto de tronadura (círculo naranja), a más de '+CY_POST+' m del frente';
       if(S.nAI>0&&cyBl.s>=1) return 'Tronadura: espera a que salga el tráfico de la zona ('+S.nAI+')';
@@ -6178,8 +6335,11 @@ function cyNav(T){
   if(!cy) return null;
   if(T.id==='stm') return [cy.F[0],cy.F[1]];
   if(T.id==='blt'){
-    if(cy.st!=='blast'){ return (cy.st==='drill'||cy.st==='charge')?[cy.F[0],cy.F[1]]:null; }
+    if(cy.st==='tie'){ var tq=cy.tp.filter(function(q){ return !q.done; })[0]; return tq?[tq.x,tq.z]:null; }
+    if(cy.st==='exit') return cy.ubt?[cy.ubt.x,cy.ubt.z]:null;
+    if(cy.st!=='blast'){ return (cy.st==='drill'||cy.st==='charge'||cy.st==='ubt')?[cy.F[0],cy.F[1]]:null; }
     var S=cyZone(); if(S.z.length){ var b=null, bd=1e9; S.z.forEach(function(m){ var d=Math.hypot(m.x-veh.x,m.z-veh.z); if(d<bd){ bd=d; b=[m.x,m.z]; } }); return b; }
+    if(cy.lineOk===false&&cy.lp) return cy.lp;
     return cy.post;
   }
   return null;
@@ -6360,7 +6520,7 @@ function xObj(T,m){
   if(T.id==='chg'&&m.type==='expl'){
     var k=Math.floor(opsDone.chg+1e-6);
     if(!cy||cy.st==='drill') return 'Camioneta: aún no hay frente perforado. El jumbo debe perforar '+CY_N+' tiros ('+(cy?cyIdx().length:holeList.length)+'/'+CY_N+')';
-    if(cy.st!=='charge') return 'Camioneta: tiros cargados, la UBT rellena sola';
+    if(cy.st!=='charge') return 'Camioneta: tiros cargados; la UBT sigue con la gelatina';
     return !m.st.hatch?'Camioneta: abre la escotilla, retrocede al frente, apunta la manguera a un tiro y mantén Cargar ('+k+'/'+CY_N+')':'Camioneta: detente, acerca la punta de la manguera a un tiro sin cargar y mantén Cargar ('+k+'/'+CY_N+')';
   }
   if(T.id==='stm'&&m.type==='ubt') return cyObjective(T);
@@ -6871,9 +7031,10 @@ function mxLampOn(m,hw,hl,top){
   return arr;
 }
 function mxLampOff(arr){ if(!arr) return; arr.forEach(function(q){ if(q.parent) q.parent.remove(q); q.geometry.dispose(); }); }
-function mxTrip(tx,tz){
-  var nl=rdRouteFromPos(tx,tz,0), P=[], i, k;
+function mxTrip(tx,tz,from){
+  var nl=rdRouteFromPos(tx,tz,from?from.n:0), P=[], i, k;
   for(i=nl.length-1;i>=0;i--) P.push([nodes[nl[i]][0],nodes[nl[i]][1]]);
+  if(from){ if(P.length&&Math.hypot(P[0][0]-from.x,P[0][1]-from.z)<6) P.shift(); P.unshift([from.x,from.z]); }
   if(!P.length||Math.hypot(P[P.length-1][0]-tx,P[P.length-1][1]-tz)>1.5) P.push([tx,tz]);
   if(P.length<2) P.unshift([nodes[0][0],nodes[0][1]]);
   if(P.length<3) P.splice(1,0,[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2]);
@@ -6894,18 +7055,49 @@ function mxTruckPocket(T,e,tx,tz){
   var hl=(e&&e.a&&e.a.hl)||(cur&&cur.S&&cur.S.hl)||4, ex={x:tx,z:tz,r:hl+T.hl+3};
   if((yStart(T,1e5,{m:[]},false,{near:{x:tx,z:tz,r:48},ex:ex})||yStart(T,1e5,{m:[]},false,{near:{x:tx,z:tz,r:125},ex:ex}))&&T.yd) T.yd.mech=true;   /* la más cercana al equipo; los mecánicos caminan el resto */
 }
-function mxSpawn(tx,tz){
+function mxSpawn(tx,tz,near,age){
   var path=null; try{ path=mxTrip(tx,tz); }catch(e){ path=null; }
   if(!path||!path.p||path.p.length<4||!(path.sEnd>0)) return null;
-  if(emBusy(path.p[0][0],path.p[0][1])){ mx.noT=0; return null; }   /* el portal está ocupado: espera (sin traslapar) */
-  var T=rdSpawnAI('pickup',{body:0xf4c20d,stripe:0x1a1a1a},path,0,13);
+  var s0=0;
+  if(near){   /* v50: el portal está tapado o hay taco: la camioneta aparece sobre la ruta, a ~40–90 m del equipo y fuera de tu vista (si ya pasaron 4,5 min, aparece igual) */
+    var st, q, j, ok, hit=false;
+    for(st=Math.max(0,path.sEnd-90);st<=path.sEnd-30||(!hit&&st<=path.sEnd-10);st+=10){
+      q=poseAt({path:path,hl:2.6},st); if(Math.hypot(q.x-veh.x,q.z-veh.z)<65&&!(age>270)) continue;
+      ok=aiBoxOpen(q.x,q.z,q.psi,1.2,2.6);
+      for(j=0;j<ais.length&&ok;j++) if(Math.hypot(ais[j].x-q.x,ais[j].z-q.z)<ais[j].hl+5) ok=false;
+      if(ok){ s0=st; hit=true; break; }
+    }
+    if(!hit) return null;
+  } else if(emBusy(path.p[0][0],path.p[0][1])){ mx.noT=0; return null; }   /* el portal está ocupado: espera (sin traslapar) */
+  var T=rdSpawnAI('pickup',{body:0xf4c20d,stripe:0x1a1a1a},path,s0,13);
   T.t='pickup'; T.bcn=true; T.mech=true; T.brkL=mxLampOn(T.mesh,T.hw,T.hl,2.5);
   return T;
+}
+/* v50: la camioneta de mecánicos queda atrapada en un taco: toma otra ruta si existe (veta el tramo bloqueado) */
+function mxReroute(T,e){
+  if(!lv.radio||(T.rr||0)>=2||!T.blkAI) return false;
+  var o=T.blkAI, bi=null, bd=1e9, i, tx=mx.tx, tz=mx.tz;
+  for(i=0;i<nodes.length;i++) adj[i].forEach(function(q){ var dd=distSeg(o.x,o.z,nodes[i],nodes[q.to]); if(dd<bd){ bd=dd; bi=[i,q.to]; } });
+  if(!bi||bd>12) return false;
+  rdBan={}; rdBan[bi[0]+'>'+bi[1]]=1; rdBan[bi[1]+'>'+bi[0]]=1;
+  var np=null, nT=rdNearNode(T.x,T.z), cost=rdDijk(rdNearNode(tx,tz))[nT];
+  try{ if(cost<9000) np=mxTrip(tx,tz,{n:nT,x:T.x,z:T.z}); }catch(er){ np=null; }
+  rdBan=null;
+  if(!np||!np.p||np.p.length<4||!(np.sEnd>0)) return false;
+  if(T.yd) yRelease(T);
+  T.path=np; T.s=0; T.rr=(T.rr||0)+1; T.emT=0; T.stuck=0; mxTruckPocket(T,e,tx,tz);
+  toast('Despacho: taco de tránsito, la camioneta de mecánicos toma otra ruta','ok'); return true;
+}
+/* v50: pasaron 4,5 min: la camioneta llega al equipo de todos modos */
+function mxForce(T,e){
+  var P=T.path, st=Math.max(T.s,P.sEnd-16);
+  T.s=st; T.v=0; T.stuck=0; T.ghost=12; T.forced=true; T.emT=0; placeAI(T,0,true);
+  toast('Despacho: la camioneta de mecánicos llega al equipo','ok');
 }
 function emBusy(x,z){ for(var i=0;i<ais.length;i++) if(Math.hypot(ais[i].x-x,ais[i].z-z)<ais[i].hl+5) return true; return false; }
 function mxBreak(a){
   a.brk={t:0}; mxPull(a); a.brkL=mxLampOn(a.mesh,a.hw,a.hl,a.t==='pickup'?2.4:3.4);
-  mx.q.push({a:a}); mx.ev++;
+  mx.q.push({a:a,t0:clock}); mx.ev++;
   toast('Despacho: falla mecánica en '+mxName(a)+'. La camioneta de mecánicos va en camino');
   sfxFail(a.x,a.z);
 }
@@ -6921,7 +7113,7 @@ function mxBreakPlayer(){
 }
 function mxCall(){
   if(!mx.pl||mx.pl.called||state!=='play') return;
-  mx.pl.called=true; mx.q.unshift({pl:true});
+  mx.pl.called=true; mx.q.unshift({pl:true,t0:clock});
   toast('Radio: pediste mecánicos. Detén el equipo en un ensanche o estocada, fuera de la vía, y espera','ok'); rdUI();
 }
 function mxPlTick(dt){
@@ -6934,7 +7126,7 @@ function mxPlTick(dt){
     if(P.stopped&&!P.called){ P.stT=(P.stT||0)+dt; if(P.stT>10&&!P.hint){ P.hint=1; toast('Detenido: pide mecánicos con el botón «Mecánicos»'+(lv.radio?' o la radio':'')+', o sigue hasta el taller'); } } else P.stT=0;
     if(P.t>=MX_WARN){
       P.ph='dead';
-      if(!P.called){ P.called=true; mx.q.unshift({pl:true}); }
+      if(!P.called){ P.called=true; mx.q.unshift({pl:true,t0:clock}); }
       toast('Se apagó el motor. Se avisó a los mecánicos por radio','bad'); sfxFail(veh.x,veh.z);
     } else {
       dd=mxShop?Math.hypot(veh.x-mxShop.x,veh.z-mxShop.z):1e9;
@@ -7107,13 +7299,14 @@ function mxTick(dt){
   if(mx.spCd>0) mx.spCd-=dt;
   if(!mx.truck&&mx.q.length&&!(mx.spCd>0)){
     e=mx.q[0]; var ready=false, tx=0, tz=0;
-    if(e.pl){ if(!mx.pl) mx.q.shift(); else if(mx.pl.stopped){ ready=true; tx=mx.pl.x; tz=mx.pl.z; } }
+    if(!e.t0) e.t0=clock; var age=clock-e.t0;
+    if(e.pl){ if(!mx.pl) mx.q.shift(); else if(mx.pl.stopped){ ready=true; tx=mx.pl.x; tz=mx.pl.z; } else if(age>60&&mx.pl.called){ ready=true; tx=veh.x; tz=veh.z; } }
     else if(!e.a||!e.a.brk||ais.indexOf(e.a)<0) mx.q.shift();
-    else if(e.a.v<0.3){ ready=true; tx=e.a.x; tz=e.a.z; }
-    if(ready&&Math.hypot(nodes[0][0]-veh.x,nodes[0][1]-veh.z)>12){
-      T=mxSpawn(tx,tz);
+    else if(e.a.v<0.3||age>45){ ready=true; tx=e.a.x; tz=e.a.z; }
+    if(ready&&(Math.hypot(nodes[0][0]-veh.x,nodes[0][1]-veh.z)>12||age>60)){
+      T=mxSpawn(tx,tz,false,age); if(!T&&(mx.noT>15||age>90)) T=mxSpawn(tx,tz,true,age);
       if(T){ mx.truck=T; mx.cur=e; mx.q.shift(); mx.ph='go'; mxTruckPocket(T,e,tx,tz); mx.fixT=0; mx.bk=0; mx.leaveT=0; mx.tx=tx; mx.tz=tz; mx.noT=0; if(e.pl&&mx.pl&&mx.pl.ph==='warn'){ mx.pl.ph='dead'; toast('Despacho: mecánicos en camino, el motor queda detenido hasta la reparación'); } }
-      else { mx.noT+=dt; if(mx.noT>30){ mx.noT=0; mxDone(e); mx.q.shift(); } }
+      else { mx.noT+=dt; if(age>285&&mx.noT>30){ mx.noT=0; mxDone(e); mx.q.shift(); } }
     }
   }
   /* la camioneta */
@@ -7125,7 +7318,9 @@ function mxTick(dt){
       if(e&&e.pl&&!mx.pl&&mx.ph!=='fix'){ T.spd=11; mx.leaving.push({T:T,t:0}); mx.truck=null; mx.fixing=null; mx.ph=''; return; }
       if(mx.ph==='go'){
         emWay(T,dt,e&&e.a);
+        if((T.emT||0)>14&&mxReroute(T,e)) T.emT=0;
         if((T.emT||0)>30&&emJump(T,e&&e.a)) T.emT=0;
+        if(e&&clock-(e.t0||clock)>270&&!T.forced&&d>22) mxForce(T,e);
         var pkT=T.yd&&T.yd.mech;
         T.spd=pkT?13:(d<8?0:(d<26?3:13));
         if(pkT?(T.yd.ph==='wait'||T.s>=T.path.sEnd-1.5):((T.v<0.8&&(d<14||(e&&e.a&&(d<T.hl+e.a.hl+9||T.blkAI===e.a))))||T.s>=T.path.sEnd-1.5)){ mx.ph='fix'; mx.fixT=0; T.spd=0; }   /* v36: equipos largos (mixer, bus) frenan a la camioneta a más de 14 m: igual comienza la reparación */
@@ -8011,7 +8206,7 @@ function kbKeyPlay(k,rep){
     case 'mini': mz=(mz+1)%MZ.length; break;
     case 'radio': if(lv.radio) rdSetOpen(true); else toast('Este nivel no tiene radio'); break;
     case 'mech': if(!$('mxCall').hidden) mxCall(); else toast('Tu equipo no tiene fallas'); break;
-    case 'plan': if(jpCv&&!jpCv.hidden) jpSetZoom(!jpZoom); break;
+    case 'plan': if(jpCv&&!jpCv.hidden) jpToggleMan(); break;
     case 'rst': kbConfirm('rst','Pulsa Retroceso otra vez para reiniciar el nivel',function(){ $('btnRestart').click(); }); break;
     case 'menu': kbConfirm('menu','Pulsa Esc otra vez para volver a Niveles',function(){ $('btnMenu').click(); }); break;
     default: return false;
@@ -8464,7 +8659,7 @@ LEVELS.forEach(function(Lv){
   if(Lv.peds&&Lv.peds.length&&Lv.rules&&Lv.rules.indexOf(tx)<0) Lv.rules=Lv.rules.concat([tx]);
 });
 loadLevel(0); reset(); showIntro(0); requestAnimationFrame(frame);
-if(location.hash==='#debug') window.__mine={pd:{get peds(){return peds;},get niches(){return lv.niches;},send:pedSendRefuge,sig:pedSignal,find:pedFindAll},cyD:{get ais(){return ais;},jpDone:jpDone,jpMake:jpMake,get cy(){return cy;},get INP(){return INP;},bl:cyBl,boom:function(){return cyBoom();},tick:function(dt){return cyTick(dt,0);},zone:function(){return cy?cyZone():null;},get adv(){return cyAdv;},hudKey:function(){return cyBl.key;}},pointOpen:pointOpen,get lvl(){return lv;},get holeList(){return holeList;},wk:{lane:laneCheck,evt:rdWorkEvt,add:siteAdd,info:rdWorkInfo,get boardT(){return rdBoardT;},get t(){return rdT;}},camTopOK:camTopOK,kb:{get map(){return kbOpMap;},KB:KB,get held(){return kbHeld;},get help(){return kbHelp;},get lev(){return kbLev;},get dn(){return kbDn;}},AIO:AIO,why:function(){return aiWhy;},camHud:function(){return camHudC;},rr:function(){return aiRrN;},rt:function(){return bmRt;},bm:{open:bmOpenMap,close:bmClose,get isOpen(){return bmOpen;},get icons(){return bmIcons;},get st(){return bm;},draw:bmDraw,zoom:bmZoom},esc:esc,escTick:escTick,jcs:function(){ return junc; },dbgAI:function(a){ return {bk:blockedAhead(a),jb:junctionBrake(a),wz:workBrake(a),bt:bigTick(a,0),sg:lv.radio?aiSig(a,0):null}; },ySt:ySt,wrapS:wrapS,pathPockets:pathPockets,mx:mx,mxTick:mxTick,mxFire:mxFire,mxBreak:mxBreak,mxBreakPlayer:mxBreakPlayer,mxTrip:mxTrip,scene:scene,camera:camera,cams:function(){return cams;},camTick:camTick,camHud:function(){return camHudC;},snd:{get hornN(){return sxHornN;},get sx(){return sx;},press:sigPress,radio:sfxRadio,horn:sfxHornAt,zone:sfxZoneHorn,nE:function(){return nE;},nN:function(){return nN;},kinds:function(){ var o=[],i; for(i=0;i<nN;i++) o.push(sxN[i].k); return o; },rms:function(){ if(!sx||!sx.an) return -1; var b=new Float32Array(sx.an.fftSize),q=0,i; sx.an.getFloatTimeDomainData(b); for(i=0;i<b.length;i++) q+=b[i]*b[i]; return Math.sqrt(q/b.length); },gather:function(){ nE=0; nN=0; sxGather(0.08); return [nE,nN]; }},workBrake:workBrake,crewStep:function(n,dt){ for(var q=0;q<n;q++) updateCrews(dt||0.05,performance.now()); },pedFindAll:pedFindAll,pedSignal:pedSignal,veh:veh,flags:flags,cnt:cnt,lhd:lhd,groundY:groundY,LEVELS:LEVELS,selectLevel:selectLevel,get rects(){return rects;},get state(){return state;},get score(){return score;},rdGenOffer:rdGenOffer,get rdOffer(){return rdOffer;},get rdMsnX(){return rdMsn;},rdMsnTick:function(d){ rdMsnTick(d); },pathPockets:pathPockets,pathAt:pathAt,yStart:yStart,sigPress:sigPress,sigTick:sigTick,sgPriority:sgPriority,get plGive(){return plGive;},get plPri(){return plPri;},useAction:useAction,boardAI:boardAI,exitMachine:exitMachine,get nearA(){return nearA;},get nearM(){return nearM;},get cur(){return cur;},get mode(){return mode;},shop:function(){return mxShop;},mxCall:mxCall,fq:fq,fqCall:fqCall,get veh(){return veh;},get lost(){return lost;},get earned(){return earned;},penalty:penalty,award:award,scoreTick:scoreTick,hzTick:hzTick,get dp(){return {L:dpL,R:dpR,D:dpDn,st:dpSt,gas:dpGas,brk:dpBrk};},tr:tr,get ais(){return ais;},get solids(){return solids;},get ghosts(){return ghostCount;},get junc(){return junc;},blockedAhead:blockedAhead,junctionBrake:junctionBrake,get laneZones(){return laneZones;},boxPush:boxPush,
+if(location.hash==='#debug') window.__mine={mxD:{tick:function(n){ for(var q=0;q<n;q++) mxTick(1/60); },get mx(){return mx;},clk:function(){return clock;},brk:function(a){ mxBreak(a); },reroute:function(T){ return mxReroute(T,mx.cur); },force:function(T){ mxForce(T,mx.cur); },spawn:mxSpawn},exitM:function(){ return exitMachine(); },lvx:function(){return lv;},edg:function(){return edgesL;},pd:{get peds(){return peds;},get niches(){return lv.niches;},send:pedSendRefuge,sig:pedSignal,find:pedFindAll},jp:{get zoom(){return jpZoom;},aim:function(m){jpAimCalc(m);return m.aim;},axis:function(m,t){var a=wpos(m.jsteel).clone(),b=wpos(m.jtip),dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=Math.hypot(dx,dy,dz)||1;return [a.x+dx/L*t,a.y+dy/L*t,a.z+dz/L*t];}},cyD:{get ais(){return ais;},jpDone:jpDone,jpMake:jpMake,get cy(){return cy;},get INP(){return INP;},bl:cyBl,boom:function(){return cyBoom();},tick:function(dt){return cyTick(dt,0);},zone:function(){return cy?cyZone():null;},get adv(){return cyAdv;},hudKey:function(){return cyBl.key;}},pointOpen:pointOpen,get lvl(){return lv;},get holeList(){return holeList;},wk:{lane:laneCheck,evt:rdWorkEvt,add:siteAdd,info:rdWorkInfo,get boardT(){return rdBoardT;},get t(){return rdT;}},camTopOK:camTopOK,kb:{get map(){return kbOpMap;},KB:KB,get held(){return kbHeld;},get help(){return kbHelp;},get lev(){return kbLev;},get dn(){return kbDn;}},AIO:AIO,why:function(){return aiWhy;},camHud:function(){return camHudC;},rr:function(){return aiRrN;},rt:function(){return bmRt;},bm:{open:bmOpenMap,close:bmClose,get isOpen(){return bmOpen;},get icons(){return bmIcons;},get st(){return bm;},draw:bmDraw,zoom:bmZoom},esc:esc,escTick:escTick,jcs:function(){ return junc; },dbgAI:function(a){ return {bk:blockedAhead(a),jb:junctionBrake(a),wz:workBrake(a),bt:bigTick(a,0),sg:lv.radio?aiSig(a,0):null}; },ySt:ySt,wrapS:wrapS,pathPockets:pathPockets,mx:mx,mxTick:mxTick,mxFire:mxFire,mxBreak:mxBreak,mxBreakPlayer:mxBreakPlayer,mxTrip:mxTrip,scene:scene,camera:camera,cams:function(){return cams;},camTick:camTick,camHud:function(){return camHudC;},snd:{get hornN(){return sxHornN;},get sx(){return sx;},press:sigPress,radio:sfxRadio,horn:sfxHornAt,zone:sfxZoneHorn,nE:function(){return nE;},nN:function(){return nN;},kinds:function(){ var o=[],i; for(i=0;i<nN;i++) o.push(sxN[i].k); return o; },rms:function(){ if(!sx||!sx.an) return -1; var b=new Float32Array(sx.an.fftSize),q=0,i; sx.an.getFloatTimeDomainData(b); for(i=0;i<b.length;i++) q+=b[i]*b[i]; return Math.sqrt(q/b.length); },gather:function(){ nE=0; nN=0; sxGather(0.08); return [nE,nN]; }},workBrake:workBrake,crewStep:function(n,dt){ for(var q=0;q<n;q++) updateCrews(dt||0.05,performance.now()); },pedFindAll:pedFindAll,pedSignal:pedSignal,veh:veh,flags:flags,cnt:cnt,lhd:lhd,groundY:groundY,LEVELS:LEVELS,selectLevel:selectLevel,get rects(){return rects;},get state(){return state;},get score(){return score;},rdGenOffer:rdGenOffer,get rdOffer(){return rdOffer;},get rdMsnX(){return rdMsn;},rdMsnTick:function(d){ rdMsnTick(d); },pathPockets:pathPockets,pathAt:pathAt,yStart:yStart,sigPress:sigPress,sigTick:sigTick,sgPriority:sgPriority,get plGive(){return plGive;},get plPri(){return plPri;},useAction:useAction,boardAI:boardAI,exitMachine:exitMachine,get nearA(){return nearA;},get nearM(){return nearM;},get cur(){return cur;},get mode(){return mode;},shop:function(){return mxShop;},mxCall:mxCall,fq:fq,fqCall:fqCall,get veh(){return veh;},get lost(){return lost;},get earned(){return earned;},penalty:penalty,award:award,scoreTick:scoreTick,hzTick:hzTick,get dp(){return {L:dpL,R:dpR,D:dpDn,st:dpSt,gas:dpGas,brk:dpBrk};},tr:tr,get ais(){return ais;},get solids(){return solids;},get ghosts(){return ghostCount;},get junc(){return junc;},blockedAhead:blockedAhead,junctionBrake:junctionBrake,get laneZones(){return laneZones;},boxPush:boxPush,
   get GEO(){return GEO;},get fleet(){return fleet;},limitAt:limitAt,rough:function(){return xrg;},fl:{at:floorAt,vis:function(){return xFlVis;},nav:xFloorNav},x9:{get zones(){return xz;},get water(){return xWat;},get crate(){return xCrate;},get holeCh(){return xHoleCh;},darkAt:darkAt,xHeadL:xHeadL,whoText:whoText},get cur(){return cur;},get camCab(){return camCab;},set camCab(v){camCab=v;},get mode(){return mode;},get opsDone(){return opsDone;},get nearM(){return nearM;},get INP(){return INP;},radio:{pax:{M:function(){return rdMsn;},places:rdPlaces,adj:function(){return adj;},start:paxStart,plan:paxPlan,route:function(){return rdRoute;},req:paxRequest},proj:rdProj,pathAt:pathAt,get msn(){return rdMsn;},get offer(){return rdOffer;},get route(){return rdRoute;},get calls(){return rdCalls;},get open(){return rdOpen;},setOpen:rdSetOpen,act:rdAct,gen:rdGenOffer,accept:rdAccept,call:rdCall,light:rdLight,startEsc:rdStartEscortReq,places:function(){return lv.places;},set:function(i){ rdSetRoute(lv.places[i],false); }},ops:{step:function(n,dt){ dt=dt||(1/60); for(var q=0;q<n&&state==='play';q++){ clock+=dt; updateAI(dt); updateExtras(dt); if(lv.ops) opsTick(dt,performance.now()); simulate(dt); if(lv.ops) animateOps(performance.now(),dt); updateCamera(dt); } },board:boardMachine,exit:exitMachine,use:useAction,tasks:TASKS,pile:function(){return pile;},cam:function(){return {h:camH,p:camPitch,z:camZoom,d:dragged};},holes:function(){return holeList;}},pointOpen:pointOpen,get crews(){return crews;},get carW(){return carW;},get fxN(){return fxN;},get tm(){return lastTM;},get peds(){return peds;},get convoy(){return convoy;},get shuttles(){return shuttles;},get movers(){return movers;},get works(){return works;},get lights(){return lights;},get holes(){return holes;},get pedLim(){return pedLim;},get xMsg(){return xMsg;},setLightT:function(t){lightT=t;updateLights(true);},stepX:function(n,dt){ for(var q=0;q<n;q++){ updateAI(dt||0.05); updateExtras(dt||0.05); } },get nextHop(){return nextHop;},get nodes(){return nodes;},get navTarget(){return navTarget;},setInput:function(g,b,st){ kGas=g; kBrk=b; steerJoy=st; },get camera(){return camera;},sim:function(n,dt){ dt=dt||(1/60); for(var q=0;q<n&&state==='play';q++){ clock+=dt; updateAI(dt); updateExtras(dt); simulate(dt); } },stepAI:function(n,dt){ for(var q=0;q<n;q++) updateAI(dt||0.05); },setState:function(s){state=s;},setCam:function(a){dbgCam=a;},get info(){return renderer.info.render;},reset:reset};
 })();
 </script>
