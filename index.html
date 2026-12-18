@@ -1711,16 +1711,6 @@ function armMesh(col){
   var P=new Parts(); P.box(0.36,0.36,1.0,col,0,0,0.5); P.box(0.27,0.27,0.97,0xc8ccd0,0,0,0.6);
   var m=P.build(); return m;
 }
-function carrierParts(P,body,wheelsList,rw,ww){
-  P.box(2.9,0.78,7.0,CH,0,1.05,-0.4);
-  P.box(2.8,1.35,3.0,body,0,1.9,-2.6); P.box(2.5,0.12,3.0,0x2b2e33,0,2.64,-2.6);
-  P.box(1.45,1.5,1.9,body,-0.9,2.45,0.1); P.box(1.5,0.6,0.07,GL,-0.9,2.65,1.07); P.box(0.07,0.6,1.5,GL,-1.64,2.65,0.1); P.box(1.7,0.1,2.1,body,-0.9,3.25,0.1);
-  P.box(2.8,1.0,2.3,body,0,1.5,2.5);
-  P.box(0.9,0.14,0.14,0xffc400,0,2.1,3.7); P.box(0.4,0.16,0.07,0xfff4d0,-1.0,1.5,3.68,'b'); P.box(0.4,0.16,0.07,0xfff4d0,1.0,1.5,3.68,'b');
-  P.box(0.4,0.15,0.07,0xd01818,-0.9,1.7,-4.13,'b'); P.box(0.4,0.15,0.07,0xd01818,0.9,1.7,-4.13,'b');
-  [[-1.65,3.2],[1.65,3.2],[-1.65,-3.7],[1.65,-3.7]].forEach(function(q){ P.box(0.3,0.9,0.3,CGR,q[0],0.55,q[1]); P.box(0.7,0.12,0.7,0x555555,q[0],0.1,q[1]); });
-  wheels(P,wheelsList,rw,ww);
-}
 function strobe(C,lx,ly,lz,col){
   var m=new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8),new THREE.MeshBasicMaterial({color:col||0xffa000})); m.position.set(lx,ly,lz); C.g.add(m);
   (C.strobes||(C.strobes=[])).push(m);
@@ -1754,7 +1744,7 @@ var FACETEX=null;
 /* ---------- JUMBO DE PERFORACIÓN ---------- */
 function crewJumbo(d){
   var ZF=9.0, C=crewBase(d,ZF+2.0), g=C.g, P=new Parts();
-  carrierParts(P,0xf2b300,[[-1.4,-2.7],[1.4,-2.7],[-1.4,2.3],[1.4,2.3]],0.85,0.66);
+  carrierParts(P,EPY,[[-1.4,-2.7],[1.4,-2.7],[-1.4,2.3],[1.4,2.3]],0.85,0.66);
   [-1,1].forEach(function(sx){ P.cyl(0.38,0.5,CH,sx*0.9,2.2,2.6); });
   g.add(P.build());
   strobe(C,0.1,3.45,-0.1,0xffa000);
@@ -1799,7 +1789,7 @@ function crewJumbo(d){
 /* ---------- ROBO-SHOT (shotcrete) ---------- */
 function crewRobo(d){
   var ZW=7.6, C=crewBase(d,ZW), g=C.g, P=new Parts();
-  carrierParts(P,0xe8751a,[[-1.4,-2.7],[1.4,-2.7],[-1.4,2.3],[1.4,2.3]],0.8,0.62);
+  carrierParts(P,NOR,[[-1.4,-2.7],[1.4,-2.7],[-1.4,2.3],[1.4,2.3]],0.8,0.62);
   P.box(2.4,1.5,2.6,0xcfcab8,0,2.0,-3.0);                       /* tolva de hormigón */
   P.cyl(1.1,2.4,0xd9d4c4,0,3.3,-3.0,PI/2,0,'p'); P.cyl(0.5,0.3,CGR,0,3.3,-1.7,PI/2,0,'p');
   P.cyl(0.45,0.8,CH,0,2.0,1.9,0,0,'p');
@@ -1863,7 +1853,7 @@ function boltPlates(C,T){
 function orient(grp,u){ grp.rotation.order='YXZ'; grp.rotation.set(-Math.asin(Math.max(-1,Math.min(1,u[1]))),Math.atan2(u[0],u[2]),0); }
 function crewBolter(d){
   var ZW=11.0, C=crewBase(d,ZW), g=C.g, P=new Parts();
-  carrierParts(P,0xe8751a,[[-1.4,-2.7],[1.4,-2.7],[-1.4,2.3],[1.4,2.3]],0.85,0.66);
+  carrierParts(P,EPY,[[-1.4,-2.7],[1.4,-2.7],[-1.4,2.3],[1.4,2.3]],0.85,0.66);
   P.cyl(0.4,0.5,CH,0,2.2,2.4);
   g.add(P.build()); strobe(C,0.1,3.5,-0.1,0xffa000);
   var bp=[0,2.2,2.4], baseG=jt(g,bp[0],bp[1],bp[2]), armG=jt(baseG,0,0,0); armG.add(armMesh(0xe8751a));
@@ -1898,19 +1888,11 @@ function crewBolter(d){
 /* ---------- PLATAFORMA DE LEVANTE CON CANASTO ---------- */
 function crewLift(d){
   var ZW=9.0, C=crewBase(d,ZW), g=C.g, P=new Parts();
-  P.box(2.5,0.8,7.0,CH,0,1.0,-0.6); P.box(2.3,1.3,2.4,0xe8e6dc,-0.1,1.9,2.6); P.box(2.0,0.62,0.07,GL,-0.1,2.1,3.82); P.box(2.4,0.1,2.6,0xe8e6dc,-0.1,2.6,2.6);
-  P.box(2.5,0.55,4.2,0xf2b300,0,1.65,-2.0); P.cyl(0.7,0.5,CGR,0,2.15,-1.4,0,0,'p');
-  [[-1.55,3.4],[1.55,3.4],[-1.55,-3.4],[1.55,-3.4]].forEach(function(q){ P.box(0.28,0.9,0.28,CGR,q[0],0.55,q[1]); P.box(0.7,0.12,0.7,0x555555,q[0],0.1,q[1]); });
-  wheels(P,[[-1.1,2.8],[1.1,2.8],[-1.1,-3.0],[1.1,-3.0]],0.72,0.5);
-  P.box(0.4,0.16,0.07,0xfff4d0,-0.8,1.3,3.84,'b'); P.box(0.4,0.16,0.07,0xfff4d0,0.6,1.3,3.84,'b');
-  g.add(P.build()); strobe(C,-0.1,2.85,2.6,0xffa000);
-  var bp=[0,2.45,-1.4], baseG=jt(g,bp[0],bp[1],bp[2]), armG=jt(baseG,0,0,0); armG.add(armMesh(0xf2b300));
+  liftBody(P);
+  g.add(P.build()); strobe(C,0.95,3.75,-1.8,0xffa000);
+  var bp=[0,4.45,-2.1], baseG=jt(g,bp[0],bp[1],bp[2]), armG=jt(baseG,0,0,0); armG.add(armMesh(0x1d1d20));
   var bk=jt(baseG,0,0,0), kp=new Parts(), Y=0xf2b300;
-  kp.box(1.5,0.1,1.1,0x6b6e73,0,0,0);
-  kp.box(1.5,0.4,0.05,Y,0,0.25,0.55); kp.box(1.5,0.05,0.05,Y,0,1.1,0.55); kp.box(1.5,0.05,0.05,Y,0,1.1,-0.55);
-  kp.box(0.05,0.05,1.1,Y,-0.72,1.1,0); kp.box(0.05,0.05,1.1,Y,0.72,1.1,0);
-  [[-0.72,0.55],[0.72,0.55],[-0.72,-0.55],[0.72,-0.55]].forEach(function(q){ kp.box(0.05,1.1,0.05,Y,q[0],0.55,q[1]); });
-  kp.box(0.05,0.4,1.1,Y,-0.72,0.25,0); kp.box(0.05,0.4,1.1,Y,0.72,0.25,0);
+  liftBasket(kp);
   bk.add(kp.build());
   var workers=[-0.38,0.38].map(function(x,i){ var w=mkPed(i?0xffffff:0xffd400); w.position.set(x,0.05,0); bk.add(w); w.userData.aR.rotation.x=-2.6; w.userData.aL.rotation.x=-0.5; return w; });
   var drill=new THREE.Group(), dp=new Parts(); dp.cyl(0.06,0.9,0xe8751a,0,0.45,0,0,0); dp.cyl(0.025,0.5,0xb0b4b8,0,1.15,0,0,0); drill.add(dp.build()); drill.position.set(0.38,1.4,0.1); bk.add(drill);
@@ -2119,22 +2101,7 @@ function cyl(g,r,h,color,x,y,z,rx,rz,kind){ var m=new THREE.Mesh(new THREE.Cylin
 var car=new THREE.Group(), beacon, beacon2, flag, spot;
 car.rotation.order='YXZ'; var carW=[], carBeams=[];
 
-function makeLHD(){
-  var g=new THREE.Group(), Y=0xf2b300;
-  bx(g,2.7,1.5,4.2,Y,0,1.35,-1.7);
-  bx(g,2.5,1.1,3.0,Y,0,1.0,1.7);
-  bx(g,1.3,1.1,1.6,0x2b2e33,0,2.45,-1.4); bx(g,1.5,0.12,1.9,Y,0,3.05,-1.4);
-  bx(g,3.0,0.85,1.6,0x34322f,0,0.62,3.65);
-  bx(g,0.3,0.5,2.2,0x34322f,1.0,1.0,2.9); bx(g,0.3,0.5,2.2,0x34322f,-1.0,1.0,2.9);
-  bx(g,2.72,0.2,0.2,0x15130f,0,1.2,-3.85);
-  [[-1.5,2.1],[1.5,2.1],[-1.5,-2.2],[1.5,-2.2]].forEach(function(p){ cyl(g,0.88,0.74,0x121212,p[0],0.88,p[1],0,PI/2); });
-  bx(g,0.4,0.18,0.08,0xfff4d0,0.9,1.6,3.0,'b'); bx(g,0.4,0.18,0.08,0xfff4d0,-0.9,1.6,3.0,'b');
-  bx(g,0.4,0.18,0.08,0xd01818,0.9,1.9,-3.82,'b'); bx(g,0.4,0.18,0.08,0xd01818,-0.9,1.9,-3.82,'b');
-  var bc=new THREE.Mesh(new THREE.SphereGeometry(0.24,10,8),new THREE.MeshBasicMaterial({color:0xffa000}));
-  bc.position.set(0,3.3,-1.0); g.add(bc); g.userData.beacon=bc;
-  return g;
-}
-var lhdMesh=makeLHD(); scene.add(lhdMesh);
+var lhdMesh;
 
 /* ============ TRÁFICO Y EQUIPOS ESTACIONADOS ============ */
 /* Parts junta todas las cajas/cilindros de un vehículo en una malla por color (pocas llamadas de dibujo) */
@@ -2195,7 +2162,7 @@ Parts.prototype.box=function(w,h,l,color,x,y,z,kind,rx,ry,rz){
   this.add(geo,color,kind,x,y,z,rx,ry,rz);
 };
 Parts.prototype.cyl=function(r,h,color,x,y,z,rx,rz,kind,rTop){ this.add(new THREE.CylinderGeometry(rTop===undefined?r:rTop,r,h,r>0.3?22:14),color,kind,x,y,z,rx,0,rz); };
-Parts.prototype.axle=function(z,xs,r,w){ this.axl.push({z:z,xs:xs,r:r,w:w}); };
+Parts.prototype.axle=function(z,xs,r,w,rim){ this.axl.push({z:z,xs:xs,r:r,w:w,rim:rim}); };
 Parts.prototype.build=function(){
   var g=new THREE.Group();
   for(var k in this.m){
@@ -2209,7 +2176,7 @@ Parts.prototype.build=function(){
   g.userData.axles=[];
   this.axl.forEach(function(a){
     var A=new Parts();
-    a.xs.forEach(function(x){ wheelParts(A,x,0,0,a.r,a.w); });
+    a.xs.forEach(function(x){ wheelParts(A,x,0,0,a.r,a.w,a.rim); });
     var m=A.buildVC(); m.position.set(0,a.r,a.z); m.userData.r=a.r; g.add(m); g.userData.axles.push(m);
   });
   return g;
@@ -2229,49 +2196,696 @@ Parts.prototype.buildVC=function(){
   return new THREE.Mesh(geo,VCmat);
 };
 /* una rueda: neumático, aro, cubo y tres radios (los radios hacen visible el giro) */
-function wheelParts(A,x,y,z,r,w){
+function wheelParts(A,x,y,z,r,w,rim){
+  var sg=x<0?-1:1, i, a, n;
   A.cyl(r,w,0x121212,x,y,z,0,PI/2);
-  A.cyl(r*0.66,w+0.035,0x8f8f8a,x,y,z,0,PI/2);
+  if(r>=0.55){                                                  /* tacos del neumático y tuercas del aro */
+    n=r>0.7?16:12;
+    for(i=0;i<n;i++){ a=i*2*PI/n; A.box(w*0.96,r*0.13,r*0.2,0x0a0a0a,x,y+Math.cos(a)*r*0.97,z+Math.sin(a)*r*0.97,'b',a,0,0); }
+    A.cyl(r*0.93,w*0.2,0x1c1c1c,x+sg*w*0.42,y,z,0,PI/2);
+  }
+  A.cyl(r*0.66,w+0.035,rim||0x8f8f8a,x,y,z,0,PI/2);
   A.cyl(r*0.3,w+0.09,0x2a2a2a,x,y,z,0,PI/2);
-  for(var q=0;q<3;q++) A.box(w+0.1,r*1.12,r*0.15,0x6b6b66,x,y,z,'p',q*PI/3,0,0);
+  for(i=0;i<3;i++) A.box(w+0.1,r*1.12,r*0.15,0x6b6b66,x,y,z,'p',i*PI/3,0,0);
+  if(r>=0.4){ for(i=0;i<6;i++){ a=i*PI/3; A.box(0.07,0.07,0.07,0xd9d9d3,x+sg*(w/2+0.07),y+Math.cos(a)*r*0.42,z+Math.sin(a)*r*0.42,'b'); } }
 }
+
 var DK=0x25231f, GL=0x16212c, CH=0x34322f, AMB_=0xffa000;
-function wheels(P,list,r,w){
+function wheels(P,list,r,w,rim){
   var byZ={};
   list.forEach(function(p){ var k=p[1].toFixed(2); (byZ[k]||(byZ[k]={z:p[1],xs:[]})).xs.push(p[0]); });
-  Object.keys(byZ).forEach(function(k){ P.axle(byZ[k].z,byZ[k].xs,r,w); });
+  Object.keys(byZ).forEach(function(k){ P.axle(byZ[k].z,byZ[k].xs,r,w,rim); });
 }
+
 function tickWheels(g,v,dt){
   var ax=g.userData.axles; if(!ax) return;
   for(var i=0;i<ax.length;i++) ax[i].rotation.x+=v*dt/ax[i].userData.r;
 }
 
 
-function mkPickup(P,o){
-  var b=0x8a3324, s=o.stripe||0x1d5fa8;
-  P.box(1.9,0.55,4.7,b,0,0.78,0); P.box(1.8,0.8,1.9,b,0,1.45,0.55);
-  P.box(1.84,0.46,1.55,GL,0,1.52,0.55); P.box(1.7,0.08,1.75,b,0,1.9,0.55);
-  P.box(1.93,0.12,4.2,s,0,0.9,0); P.box(1.8,0.08,1.7,CH,0,1.07,-1.55);
-  P.box(0.08,0.38,1.7,b,0.9,1.27,-1.55); P.box(0.08,0.38,1.7,b,-0.9,1.27,-1.55); P.box(1.8,0.38,0.08,b,0,1.27,-2.38);
-  P.box(1.98,0.26,0.3,DK,0,0.5,2.35); P.box(1.98,0.26,0.3,DK,0,0.5,-2.35);
-  if(!o.nowheels) wheels(P,[[-0.98,1.5],[0.98,1.5],[-0.98,-1.5],[0.98,-1.5]],0.44,0.34);
-  P.box(0.34,0.15,0.06,0xfff4d0,0.62,0.98,2.37,'b'); P.box(0.34,0.15,0.06,0xfff4d0,-0.62,0.98,2.37,'b');
-  P.box(0.3,0.12,0.06,0xd01818,0.7,1.0,-2.39,'b'); P.box(0.3,0.12,0.06,0xd01818,-0.7,1.0,-2.39,'b');
-  if(!o.nobeacon){ P.box(0.8,0.07,0.22,0x1a1a1a,0,1.96,0.3,'b'); P.box(0.3,0.14,0.2,0xff2a1a,-0.24,2.06,0.3,'b'); P.box(0.3,0.14,0.2,0x2a6bff,0.24,2.06,0.3,'b'); }
+/* ============ v52: modelos de equipos más realistas ============
+   Referencias: Epiroc Boomer E2 / Scooptram ST1030 / Minetruck, Normet Alpha 30 / Transmixer, camión aljibe JAC,
+   retroexcavadora New Holland, camión pluma con cubierta plana y camioneta doble cabina con baliza en barra antivuelco. */
+var EPY=0xf2b705, EPD=0x2b2e33, EPG=0x55595e, STL=0x9aa0a6, BLK=0x16161a, NOR=0xe8dfc6, NRD=0xb3262b;
+function louv(P,x,y,z,len,n,gap,col,alongX){            /* rejilla de ventilación: n listones */
+  for(var i=0;i<n;i++){ if(alongX) P.box(len,0.05,0.05,col,x,y+i*gap,z,'b'); else P.box(0.05,0.05,len,col,x,y+i*gap,z,'b'); }
 }
+function mkPickup(P,o){
+  var b=o.topo?0xefefe9:0x9c2a20, s=o.stripe||0x1d5fa8, sg=!!o.single, cz=sg?0.8:0.4, cl=sg?1.1:1.9;
+  P.box(1.7,0.3,4.5,DK,0,0.6,0);                                   /* bajos */
+  P.box(1.86,0.46,4.62,b,0,0.88,0);                                /* faldones */
+  P.box(1.78,0.14,1.45,b,0,1.17,1.6,'p',-0.05);                    /* capó */
+  P.box(1.8,0.38,0.22,b,0,0.96,2.3);                               /* frente */
+  P.box(1.3,0.26,0.06,BLK,0,0.98,2.42); P.box(1.3,0.05,0.07,STL,0,1.13,2.42); P.box(0.3,0.1,0.07,STL,0,0.98,2.43);
+  P.box(1.93,0.12,4.2,s,0,0.8,0);                                  /* franja lateral */
+  P.box(1.98,0.24,0.32,DK,0,0.5,2.36); P.box(1.98,0.24,0.3,DK,0,0.5,-2.35);   /* parachoques */
+  [-1,1].forEach(function(sx){
+    P.box(0.16,0.1,1.05,b,sx*0.95,0.99,1.5); P.box(0.16,0.1,1.05,b,sx*0.95,0.99,-1.5);   /* pasarruedas */
+    P.box(0.1,0.15,0.2,BLK,sx*1.02,1.5,1.08);                      /* espejo */
+    P.box(0.03,0.04,0.2,STL,sx*0.92,1.42,sg?0.5:0.2); if(!sg) P.box(0.03,0.04,0.2,STL,sx*0.92,1.42,-0.3);   /* manillas */
+    P.box(0.03,0.5,0.03,BLK,sx*0.915,1.27,0.78); P.box(0.03,0.5,0.03,BLK,sx*0.915,1.27,sg?0.3:-0.05); if(!sg) P.box(0.03,0.5,0.03,BLK,sx*0.915,1.27,-0.48);
+    P.box(0.07,0.55,0.07,BLK,sx*0.84,1.62,1.0,'p',-0.5);          /* pilar A */
+    P.box(0.3,0.06,0.5,STL,sx*0.98,0.64,0.2);                      /* estribo */
+  });
+  P.box(1.8,0.55,cl,b,0,1.28,cz);                                /* cabina baja */
+  P.box(1.72,0.5,cl-0.35,GL,0,1.8,cz-0.02);                              /* vidriado */
+  P.box(1.62,0.5,0.07,GL,0,1.74,1.12,'p',-0.55);                   /* parabrisas inclinado */
+  P.box(1.74,0.08,cl-0.2,b,0,2.07,cz-0.1);                               /* techo */
+  P.box(1.76,0.3,0.08,BLK,0,1.55,cz-cl/2);                           /* luneta */
+  /* tolva */
+  P.box(1.74,0.1,1.7,CH,0,1.07,-1.55);
+  P.box(0.08,0.4,1.7,b,0.9,1.28,-1.55); P.box(0.08,0.4,1.7,b,-0.9,1.28,-1.55); P.box(1.8,0.4,0.08,b,0,1.28,-2.38); P.box(1.8,0.4,0.08,b,0,1.28,-0.7);
+  P.box(0.2,0.12,0.9,b,0.7,1.18,-1.5); P.box(0.2,0.12,0.9,b,-0.7,1.18,-1.5);
+  if(!o.nowheels) wheels(P,[[-0.98,1.5],[0.98,1.5],[-0.98,-1.5],[0.98,-1.5]],0.44,0.34);
+  P.box(0.4,0.16,0.06,0xfff4d0,0.62,0.99,2.44,'b'); P.box(0.4,0.16,0.06,0xfff4d0,-0.62,0.99,2.44,'b');
+  P.box(0.16,0.12,0.06,0xffa000,0.9,0.84,2.44,'b'); P.box(0.16,0.12,0.06,0xffa000,-0.9,0.84,2.44,'b');
+  P.box(0.3,0.14,0.06,0xd01818,0.72,1.1,-2.41,'b'); P.box(0.3,0.14,0.06,0xd01818,-0.72,1.1,-2.41,'b');
+  P.box(0.5,0.16,0.04,0xe8e8e0,0,0.62,-2.5);
+  if(!o.nobar){                                                    /* barra antivuelco con baliza (como la L200 de referencia) */
+    P.cyl(0.03,0.8,BLK,0.72,1.5,-0.82); P.cyl(0.03,0.8,BLK,-0.72,1.5,-0.82); P.box(1.5,0.06,0.06,BLK,0,1.9,-0.82);
+    P.box(0.3,0.3,0.4,0xf2b705,0.35,1.3,-1.8);                     /* caja de herramientas */
+    if(!o.nobeacon){ P.box(0.8,0.07,0.22,0x1a1a1a,0,1.96,-0.82,'b'); P.box(0.3,0.14,0.2,0xff2a1a,-0.24,2.06,-0.82,'b'); P.box(0.3,0.14,0.2,0x2a6bff,0.24,2.06,-0.82,'b'); }
+  }
+  dPickup(P,o);
+}
+
+/* ---------- jumbo (Epiroc Boomer E2): chasis articulado, módulo de baterías atrás, cabina a un costado, dos brazos ---------- */
+function jumboBody(P,b){
+  P.box(2.0,0.55,2.4,EPD,0,0.98,-0.35);                                  /* bastidor delantero */
+  P.box(2.15,0.95,2.0,b,0,1.62,-0.35);                                   /* carrocería delantera */
+  P.box(2.3,0.35,0.3,EPD,0,0.82,1.0);                                    /* parachoques */
+  P.box(0.9,1.1,0.7,EPD,0,1.3,-2.05);                                    /* articulación central */
+  P.box(1.9,0.5,3.3,EPD,0,1.0,-3.85);                                    /* bastidor trasero */
+  P.box(2.2,1.0,3.2,b,0,1.95,-3.85);                                     /* módulo de baterías */
+  P.box(2.1,0.1,3.0,EPG,0,2.5,-3.85);
+  [-1,1].forEach(function(s){ louv(P,s*1.12,1.65,-3.85,2.2,6,0.14,EPD); P.box(0.05,0.9,2.3,EPG,s*1.1,2.0,-3.85); });
+  P.box(2.5,0.7,0.3,EPD,0,1.25,-5.5); louv(P,0,1.1,-5.67,1.8,4,0.14,EPG,true);
+  [[-1.27,0.3],[1.27,0.3],[-1.27,-3.8],[1.27,-3.8]].forEach(function(q){ P.box(0.8,0.1,1.9,b,q[0],1.8,q[1]); });   /* guardabarros */
+  wheels(P,[[-1.27,0.3],[1.27,0.3],[-1.27,-3.8],[1.27,-3.8]],0.85,0.62,0x6a6e73);
+  /* puesto del operador: toldo ROPS abierto (como el Boomer S2): piso, asiento, pupitre, cuatro postes y techo con focos */
+  P.box(1.5,0.14,1.8,EPD,0.7,1.8,-0.9);
+  P.box(0.5,0.4,0.5,0x222428,0.7,2.1,-1.1); P.box(0.5,0.7,0.1,0x222428,0.7,2.6,-1.38); P.box(0.55,0.5,0.45,EPG,0.7,2.25,-0.3); P.box(0.5,0.05,0.35,0x15171a,0.7,2.52,-0.3,'p',-0.3);
+  [[-0.0,0.0],[1.4,0.0],[-0.0,-1.8],[1.4,-1.8]].forEach(function(q){ P.box(0.12,1.45,0.12,EPD,q[0]+0.0,2.5,q[1]); });
+  P.box(1.7,0.12,2.0,EPG,0.7,3.22,-0.9); P.box(1.5,0.1,0.14,BLK,0.7,3.34,0.02); [0.3,0.55,0.85,1.1].forEach(function(x){ P.box(0.14,0.1,0.07,0xfff4d0,x,3.3,0.08,'b'); });
+  /* lado izquierdo: carrete de manguera y caja de válvulas */
+  P.cyl(0.4,0.5,EPD,-0.9,2.1,-0.9,0,PI/2); P.box(0.3,0.5,0.9,EPG,-1.0,1.6,0.2);
+  /* soportes de los brazos */
+  [-0.85,0.85].forEach(function(x){ P.box(0.75,0.85,0.7,b,x,1.9,1.1); P.cyl(0.28,0.5,EPD,x,2.45,1.3); });
+  P.box(0.55,0.2,0.06,0xfff4d0,-0.9,1.4,1.03,'b'); P.box(0.55,0.2,0.06,0xfff4d0,0.9,1.4,1.03,'b');
+  P.box(0.45,0.16,0.06,0xd01818,-0.8,1.3,-5.68,'b'); P.box(0.45,0.16,0.06,0xd01818,0.8,1.3,-5.68,'b');
+  P.cyl(0.14,0.2,AMB_,0.7,3.38,-0.9,0,0,'b');
+  dJumbo(P,b);
+}
+function jbBoomParts(B,b){          /* brazo: viga amarilla, cilindro y rótula */
+  B.box(0.4,0.44,2.56,b,0,0,1.28); B.cyl(0.07,2.2,STL,0,0.3,1.3,PI/2,0); B.box(0.34,0.34,0.3,EPD,0,0,2.5);
+  B.cyl(0.15,0.5,STL,0,0,0.0,0,PI/2); B.cyl(0.13,0.46,STL,0,0,2.56,0,PI/2); B.box(0.2,0.02,2.2,EPD,0,0.23,1.3);
+  hyd(B,0.0,-0.3,0.2,0.0,0.15,1.7,0.07);
+  hose(B,[[0.24,0.2,0.2],[0.28,0.4,1.2],[0.2,0.25,2.4]],0.035); hose(B,[[-0.24,0.2,0.2],[-0.28,0.38,1.3],[-0.2,0.22,2.4]],0.035,0xe0661a);
+  hose(B,[[0.22,-0.1,0.9],[0.5,-0.9,1.5],[0.45,-1.1,2.1],[0.2,-0.4,2.8]],0.065); hose(B,[[-0.22,-0.1,0.9],[-0.5,-0.85,1.6],[-0.42,-1.05,2.2],[-0.2,-0.35,2.8]],0.065);   /* bucles de mangueras con protección */
+}
+function mkJumbo(P,o){
+  var b=EPY; jumboBody(P,b);
+  [[-0.85,-0.2],[0.85,-0.2]].forEach(function(q,i){               /* brazos levantados, vigas y hojas apuntando al frente */
+    var x=q[0], p=-q[1];
+    P.box(0.4,0.44,2.56,b,x,2.2+Math.sin(0.5)*1.3,1.3+Math.cos(0.5)*1.3,'p',-0.5);
+    P.box(0.26,0.3,3.4,EPG,x,2.2+Math.sin(0.5)*2.56+Math.sin(0.5)*1.7,1.3+Math.cos(0.5)*2.56+Math.cos(0.5)*1.7,'p',-0.5);
+    P.box(0.5,0.12,3.4,CYL,x,2.2+Math.sin(0.5)*2.56+Math.sin(0.5)*1.7+0.22,1.3+Math.cos(0.5)*2.56+Math.cos(0.5)*1.7,'p',-0.5);
+  });
+}
+
+/* ---------- retroexcavadora (New Holland): capó inclinado, cabina ROPS, guardabarros, estabilizadores traseros ---------- */
+function bhBody(P,b){
+  P.box(1.6,0.5,3.9,EPD,0,0.95,0.0);                                      /* chasis */
+  P.box(2.0,0.55,2.7,b,0,1.5,-0.1);                                       /* plataforma */
+  P.box(1.9,0.5,1.3,b,0,1.1,-2.05);   /* bastidor trasero corto (contrapeso) */
+  P.box(1.2,1.4,0.9,b,0,1.6,-1.15); P.box(1.3,0.5,0.8,EPD,0,0.95,-1.15);   /* torre de giro sobre el eje trasero */
+  [-1,1].forEach(function(s){
+    P.box(0.62,0.12,1.95,0x1d1f22,s*1.15,1.72,-0.9); P.box(0.1,0.5,1.95,0x1d1f22,s*1.43,1.5,-0.9);   /* guardabarros traseros */
+    P.box(0.5,0.1,1.2,0x1d1f22,s*1.15,1.28,2.4); P.box(0.08,0.3,1.2,0x1d1f22,s*1.38,1.12,2.4);       /* delanteros */
+    P.box(0.11,1.3,0.11,BLK,s*0.84,2.45,-0.52); P.box(0.11,1.3,0.11,BLK,s*0.84,2.45,0.92);   /* pilares ROPS */
+    P.box(0.22,1.0,0.22,EPD,s*1.4,1.1,-2.15,'p',0,0,-s*0.18); P.box(0.55,0.08,0.55,CGR,s*1.5,0.5,-2.15);   /* estabilizadores */
+    P.box(0.5,0.06,0.3,STL,s*1.0,1.0,0.35);                                /* peldaño */
+  });
+  P.box(1.64,1.1,1.4,GL,0,2.45,0.2);                                      /* vidriado */
+  P.box(1.95,0.1,1.85,b,0,3.1,0.2);                                       /* techo */
+  P.box(1.5,0.7,1.4,b,0,1.52,2.35); P.box(1.3,0.14,0.6,b,0,1.93,2.9,'p',0.35);   /* capó con pendiente */
+  P.box(1.1,0.5,0.06,BLK,0,1.45,3.1); louv(P,0,1.25,3.13,1.0,4,0.12,STL,true);   /* parrilla */
+  P.cyl(0.07,1.9,BLK,0.95,2.6,1.15); P.cyl(0.1,0.1,BLK,0.95,3.58,1.15);          /* escape alto junto al pilar */
+  P.box(1.7,0.34,1.5,BLK,0,1.88,0.2);                                    /* faldón negro de la cabina */
+  P.box(0.5,0.16,0.06,0xfff4d0,0.5,1.4,3.14,'b'); P.box(0.5,0.16,0.06,0xfff4d0,-0.5,1.4,3.14,'b');
+  P.box(0.4,0.15,0.06,0xd01818,0.7,1.15,-2.72,'b'); P.box(0.4,0.15,0.06,0xd01818,-0.7,1.15,-2.72,'b');
+  wheels(P,[[-1.15,-0.9],[1.15,-0.9]],0.8,0.55,0xf2c200); wheels(P,[[-1.15,2.4],[1.15,2.4]],0.55,0.45,0xf2c200);
+  P.cyl(0.14,0.2,AMB_,0.6,3.3,0.2,0,0,'b');
+  bhDetail(P,b);
+}
+function bhBoomP(BP,b){                                   /* aguilón acodado (cuello de ganso) como la Komatsu WB93R */
+  BP.box(0.44,0.5,1.75,b,0,0.17,-0.86,'p',0.2); BP.box(0.44,0.5,1.34,b,0,0.17,-2.36,'p',-0.264); BP.box(0.54,0.62,0.5,b,0,0.35,-1.72);
+  BP.box(0.28,0.24,1.5,EPD,0,0.62,-0.9,'p',0.2); BP.box(0.28,0.24,1.2,EPD,0,0.66,-2.35,'p',-0.264);
+  BP.cyl(0.07,2.0,STL,0.1,-0.34,-1.2,PI/2,0);
+  BP.cyl(0.16,0.55,STL,0,0,0,0,PI/2); BP.cyl(0.14,0.5,STL,0,0,-3.0,0,PI/2); hyd(BP,0.0,0.8,-0.3,0.0,0.85,-1.6,0.07);
+  hose(BP,[[0.24,0.3,-0.2],[0.28,0.85,-1.7],[0.2,0.3,-2.8]],0.035); }
+function bhStickP(SP,b){ SP.box(0.32,0.34,2.4,b,0,0,-1.2); SP.cyl(0.06,1.7,STL,0,0.25,-1.1,PI/2,0);
+  SP.cyl(0.13,0.45,STL,0,0,-2.4,0,PI/2); hyd(SP,0.0,0.35,-0.2,0.0,0.3,-1.9,0.06); hose(SP,[[0.16,0.2,-0.2],[0.2,0.38,-1.2],[0.14,0.2,-2.2]],0.03); }
+function bhBucketP(KP){
+  KP.box(0.9,0.1,0.9,EPD,0,-0.35,-0.45); KP.box(0.9,0.7,0.1,EPD,0,0,0); KP.box(0.08,0.6,0.8,EPD,0.45,-0.1,-0.4); KP.box(0.08,0.6,0.8,EPD,-0.45,-0.1,-0.4);
+  [-0.36,-0.18,0,0.18,0.36].forEach(function(x){ KP.box(0.09,0.1,0.26,STL,x,-0.4,-0.95); });
+  KP.cyl(0.08,0.9,STL,0,0.15,0,0,PI/2); KP.box(0.06,0.5,0.06,EPD,0.18,0.35,0.0,'p',0.5); KP.box(0.06,0.5,0.06,EPD,-0.18,0.35,0.0,'p',0.5);
+  [-0.22,0.22].forEach(function(x){ KP.box(0.06,0.5,0.08,EPD,x,0,0.05); });
+}
+function bhLoaderArms(LP,b){ LP.box(0.24,0.28,2.3,b,0.85,0,1.1); LP.box(0.24,0.28,2.3,b,-0.85,0,1.1); LP.cyl(0.07,1.6,STL,0.85,0.24,1.0,PI/2,0); LP.cyl(0.07,1.6,STL,-0.85,0.24,1.0,PI/2,0);
+  LP.box(1.8,0.14,0.14,EPD,0,0.05,0.9); hyd(LP,0.0,0.4,0.2,0.0,0.3,2.0,0.06); LP.box(0.12,0.4,0.1,EPD,0.4,0.25,2.0,'p',0.5); LP.box(0.12,0.4,0.1,EPD,-0.4,0.25,2.0,'p',0.5); }
+function bhLoaderBucket(FB){
+  FB.box(2.5,0.12,0.9,EPD,0,-0.5,0.5); FB.box(2.5,0.9,0.1,EPD,0,-0.05,0.05); FB.box(0.1,0.7,0.9,EPD,1.25,-0.15,0.5); FB.box(0.1,0.7,0.9,EPD,-1.25,-0.15,0.5);
+  for(var i=0;i<7;i++) FB.box(0.14,0.1,0.26,STL,-1.05+i*0.35,-0.52,1.02);
+  FB.box(2.5,0.06,0.1,STL,0,-0.56,0.9); [-0.8,0,0.8].forEach(function(x){ FB.box(0.08,0.8,0.08,EPD,x,-0.05,0.0); }); FB.box(2.54,0.08,0.12,EPD,0,0.4,0.05);
+}
+function mkBackhoe(P,o){
+  var b=o.body||0xf2b300; bhBody(P,b);
+  P.box(0.24,0.28,2.3,b,0.85,1.0,3.0,'p',0.1); P.box(0.24,0.28,2.3,b,-0.85,1.0,3.0,'p',0.1);
+  P.box(2.5,0.9,0.5,EPD,0,0.75,4.1); P.box(2.5,0.1,0.5,STL,0,0.3,4.35);
+  P.box(0.42,0.5,2.0,b,0,2.5,-1.9,'p',0.4);
+}
+
+/* ---------- LHD (Epiroc Scooptram): motor atrás, cabina desplazada a un costado, balde grande con labio oscuro ---------- */
+function lhdRear(R,Y){                 /* sección trasera, origen en la articulación (z negativo hacia atrás) */
+  R.box(2.4,1.25,3.3,Y,0,1.45,-2.55); R.box(2.2,0.14,3.0,EPD,0,2.15,-2.55);
+  R.box(2.6,0.5,0.5,EPD,0,0.85,-4.1); R.box(2.3,0.95,0.12,EPD,0,1.6,-4.22); louv(R,0,1.25,-4.3,2.0,6,0.14,EPG,true);
+  [-1,1].forEach(function(s){ louv(R,s*1.22,1.2,-2.7,2.4,5,0.17,EPD); R.box(0.9,0.12,2.3,Y,s*1.5,1.88,-2.2); });   /* guardabarros */
+  /* cabina ROPS desplazada a la derecha */
+  R.box(1.25,0.3,1.9,EPD,0.55,2.28,-1.8);
+  [[0.0,-0.9],[1.1,-0.9],[0.0,-2.7],[1.1,-2.7]].forEach(function(q){ R.box(0.1,1.05,0.1,EPD,q[0],2.8,q[1]); });
+  R.box(1.1,0.85,0.05,GL,0.55,2.75,-0.92); R.box(0.05,0.85,1.8,GL,1.1,2.75,-1.8); R.box(0.05,0.85,1.8,GL,0.0,2.75,-1.8);
+  R.box(1.45,0.1,2.1,EPD,0.55,3.34,-1.8);
+  R.box(2.72,0.2,0.2,0x15130f,0,0.95,-4.3);
+  R.box(0.45,0.16,0.08,0xd01818,0.95,1.9,-4.26,'b'); R.box(0.45,0.16,0.08,0xd01818,-0.95,1.9,-4.26,'b');
+  R.cyl(0.24,0.3,AMB_,0.55,3.55,-1.0,0,0,'b');
+  dLhdRear(R,Y);
+}
+function lhdFront(F,Y){                /* sección delantera */
+  F.box(2.4,1.0,2.6,Y,0,1.1,1.6); F.box(1.1,0.9,0.7,EPD,0,1.2,-0.35);
+  [-1,1].forEach(function(s){ F.box(0.9,0.12,2.0,Y,s*1.5,1.88,2.0); });
+  F.box(0.45,0.18,0.08,0xfff4d0,0.9,1.6,2.92,'b'); F.box(0.45,0.18,0.08,0xfff4d0,-0.9,1.6,2.92,'b');
+  F.box(0.5,0.3,0.05,EPD,0,1.5,2.93);
+  dLhdFront(F,Y);
+}
+function lhdArms(AP,Y){
+  AP.box(0.3,0.55,3.0,Y,1.0,0,1.5); AP.box(0.3,0.55,3.0,Y,-1.0,0,1.5);
+  AP.cyl(0.1,2.0,STL,0.55,0.5,1.0,PI/2,0); AP.cyl(0.1,2.0,STL,-0.55,0.5,1.0,PI/2,0); AP.box(2.2,0.22,0.22,EPD,0,0.0,0.4);
+  dLhdArms(AP,Y);
+}
+function lhdBucket(KP,Y){
+  KP.box(2.9,0.14,1.5,Y,0,-0.4,0.7); KP.box(2.9,1.0,0.14,Y,0,0.1,-0.05); KP.box(2.9,0.16,0.6,Y,0,0.65,0.05,'p',0.45);
+  KP.box(0.14,0.85,1.5,Y,1.4,0,0.7); KP.box(0.14,0.85,1.5,Y,-1.4,0,0.7); KP.box(2.9,0.12,0.3,EPD,0,-0.44,1.45);
+  for(var i=0;i<7;i++) KP.box(0.2,0.1,0.28,EPD,-1.2+i*0.4,-0.44,1.62);
+  dLhdBucket(KP,Y);
+}
+function makeLHD(){
+  var g=new THREE.Group(), Y=EPY, R=new Parts(), F=new Parts(), A=new Parts(), K=new Parts();
+  lhdRear(R,Y); wheels(R,[[-1.5,-2.2],[1.5,-2.2]],0.88,0.74,EPY); lhdFront(F,Y); wheels(F,[[-1.5,2.0],[1.5,2.0]],0.88,0.74,EPY); lhdArms(A,Y); lhdBucket(K,Y);
+  var gr=new THREE.Group(); gr.position.z=-0.7; g.add(gr); gr.add(R.build()); gr.add(F.build());
+  var boom=jt(gr,0,1.15,1.2); boom.add(A.build()); boom.rotation.x=-0.05;
+  var bk=jt(boom,0,0,3.0); bk.add(K.build()); bk.rotation.x=0.1;
+  var bc=new THREE.Mesh(new THREE.SphereGeometry(0.24,10,8),new THREE.MeshBasicMaterial({color:0xffa000}));
+  bc.position.set(0.55,3.55,-1.7); g.add(bc); g.userData.beacon=bc;
+  return g;
+}
+
+/* ---------- mixer (Normet Transmixer): crema con franja de color, cabina a la izquierda y motor a la derecha, tambor inclinado ---------- */
+var MX_CHX=1.3, MX_CHY=1.6, MX_CHZ=-3.15;
+function mixBody(P,acc){
+  P.box(1.9,0.45,7.0,EPD,0,0.85,0);
+  P.box(1.3,1.9,1.5,NOR,-0.55,2.05,2.65);                                  /* cabina */
+  P.box(1.18,0.85,0.06,GL,-0.55,2.5,3.42); P.box(0.06,0.85,1.2,GL,-1.2,2.5,2.65); P.box(0.06,0.85,1.2,GL,0.1,2.5,2.65);
+  P.box(1.42,0.1,1.62,NOR,-0.55,3.05,2.65); P.box(1.3,0.14,0.06,acc,-0.55,1.45,3.4);
+  P.box(0.95,1.3,1.9,NOR,0.62,1.75,2.65);                                  /* capó del motor */
+  P.box(0.95,0.14,1.9,acc,0.62,2.45,2.65);
+  P.box(0.85,1.0,0.06,EPD,0.62,1.7,3.62); louv(P,0.62,1.35,3.66,0.8,5,0.17,STL,true);
+  P.cyl(0.07,1.1,STL,0.95,2.8,1.9);                                        /* escape */
+  P.box(2.4,0.3,0.4,EPD,0,0.62,3.55); P.box(2.4,0.3,0.4,EPD,0,0.62,-3.5);
+  [-1,1].forEach(function(s){
+    P.box(0.7,0.1,1.7,NOR,s*1.2,1.62,2.3); P.box(0.7,0.1,1.7,NOR,s*1.2,1.62,-2.4);       /* guardabarros */
+    P.box(0.04,0.2,6.6,acc,s*0.96,1.2,0);                                                  /* franja lateral */
+    P.box(0.14,1.3,0.14,NOR,s*0.85,1.65,-2.2);                                             /* soportes del tambor */
+  });
+  P.box(1.7,0.25,0.7,EPD,0,1.15,-0.9); P.box(1.6,0.7,0.64,CH,0,1.5,-2.72);
+  wheels(P,[[-1.2,2.3],[1.2,2.3],[-1.2,-2.4],[1.2,-2.4]],0.72,0.5);
+  P.box(0.4,0.18,0.06,0xfff4d0,0.95,1.15,3.66,'b'); P.box(0.4,0.18,0.06,0xfff4d0,-0.65,1.15,3.46,'b');
+  P.box(0.4,0.16,0.06,0xd01818,0.9,1.0,-3.54,'b'); P.box(0.4,0.16,0.06,0xd01818,-0.9,1.0,-3.54,'b');
+  P.cyl(0.13,0.18,AMB_,-0.55,3.2,2.65,0,0,'b');
+  dMixer(P,acc);
+}
+function mixChute(C,ox,oy,oz,sg){
+  C.box(0.56,0.12,2.6,0x8a8f95,ox,oy-0.05,oz+sg*-1.3);
+  C.box(0.06,0.3,2.6,CH,ox+0.27,oy+0.08,oz+sg*-1.3); C.box(0.06,0.3,2.6,CH,ox-0.27,oy+0.08,oz+sg*-1.3);
+  C.box(0.8,0.5,0.7,0x8a8f95,ox,oy+0.15,oz+sg*-0.1);
+}
+function mkMixer(P,o){
+  var cab=o.body||NRD, t=0.22, dc=NOR;
+  mixBody(P,cab);
+  P.cyl(1.2,4.32,dc,0,2.3,-0.8,PI/2+t,0,'p',0.55);
+  [-1.2,0,1.2].forEach(function(s){ var r=1.2-(s+2.16)/4.32*0.65+0.03; P.cyl(r,0.2,cab,0,2.3-s*Math.sin(t),-0.8+s*Math.cos(t),PI/2+t,0,'p'); });
+  mixChute(P,MX_CHX,MX_CHY,MX_CHZ,-1);
+}
+
+/* ---------- robo-shot (Normet Alpha 30) ---------- */
+function roboBody(P,b){
+  P.box(2.0,0.5,6.4,EPD,0,0.95,-2.3);
+  P.box(2.2,1.0,2.4,b,0,1.55,-0.1); P.box(2.24,0.12,2.44,NRD,0,2.08,-0.1);
+  P.box(1.0,0.9,1.0,b,-0.55,2.0,1.4); P.cyl(0.38,0.4,EPD,-0.55,2.5,1.5);
+  P.box(1.5,1.45,1.8,b,0.8,2.45,-0.9);
+  P.box(1.3,0.85,0.05,GL,0.8,2.55,0.02); P.box(0.05,0.85,1.5,GL,1.56,2.55,-0.9); P.box(0.05,0.85,1.5,GL,0.04,2.55,-0.9);
+  P.box(1.7,0.1,2.0,b,0.8,3.22,-0.9);
+  P.box(0.25,0.9,1.5,EPD,-1.1,1.85,-0.7); P.box(0.15,0.12,1.2,0xffc400,-1.2,2.35,-0.7);
+  P.box(2.2,1.2,2.0,b,0,1.8,-2.65); P.box(2.24,0.12,2.04,NRD,0,2.45,-2.65);
+  [-1,1].forEach(function(s){ louv(P,s*1.12,1.5,-2.65,1.6,5,0.16,EPD); });
+  P.box(2.0,1.0,1.8,EPD,0,1.6,-4.5); P.box(1.7,0.1,1.4,STL,0,2.15,-4.9,'p',0.35); P.box(1.7,0.4,0.06,EPD,0,2.35,-4.25); P.box(0.06,0.4,1.4,EPD,0.85,2.4,-4.9); P.box(0.06,0.4,1.4,EPD,-0.85,2.4,-4.9);
+  P.box(2.5,0.3,0.3,NRD,0,0.9,-5.55);
+  [[-1.27,0.3],[1.27,0.3],[-1.27,-3.8],[1.27,-3.8]].forEach(function(q){ P.box(0.8,0.1,1.9,b,q[0],1.8,q[1]); });
+  wheels(P,[[-1.27,0.3],[1.27,0.3],[-1.27,-3.8],[1.27,-3.8]],0.85,0.62);
+  P.box(0.5,0.2,0.06,0xfff4d0,-0.9,1.4,1.03,'b'); P.box(0.5,0.2,0.06,0xfff4d0,0.9,1.4,1.03,'b');
+  P.box(0.4,0.16,0.06,0xd01818,0,1.1,-5.72,'b');
+  P.cyl(0.14,0.2,AMB_,0.8,3.38,-0.9,0,0,'b');
+  dRobo(P,b);
+}
+
+/* ---------- camiones de faena: cabina avanzada con parrilla, parabrisas, espejos, peldaños y escape ---------- */
+function xTruckBase(P,len,cab){
+  var f=len/2, z0=f-1.1;
+  P.box(2.2,0.4,len,DK,0,0.85,0);
+  P.box(2.4,1.0,1.9,cab,0,1.55,z0);                                          /* cuerpo inferior de la cabina */
+  P.box(2.3,0.92,1.82,GL,0,2.5,z0);                                          /* vidriado */
+  P.box(2.46,0.12,1.98,cab,0,3.02,z0); P.box(2.3,0.05,0.4,cab,0,2.98,f+0.02);  /* techo y visera */
+  [-1,1].forEach(function(s){
+    P.box(0.1,0.95,0.1,cab,s*1.18,2.5,f-0.17); P.box(0.1,0.95,0.1,cab,s*1.18,2.5,f-1.1);
+    P.box(0.03,0.95,0.03,BLK,s*1.205,1.55,z0+0.15); P.box(0.04,0.05,0.22,STL,s*1.21,1.75,z0+0.5);
+    P.box(0.35,0.08,0.5,STL,s*1.2,0.78,f-1.3); P.box(0.3,0.08,0.4,STL,s*1.2,1.2,f-1.3);       /* peldaños */
+    P.box(0.55,0.05,0.05,BLK,s*1.45,2.6,f-0.3); P.box(0.08,0.5,0.2,BLK,s*1.7,2.45,f-0.3);     /* espejos */
+    P.box(0.42,0.2,0.06,0xfff4d0,s*0.88,1.35,f-0.07,'b'); P.box(0.14,0.12,0.06,0xffa000,s*1.1,1.15,f-0.07,'b');
+  });
+  P.box(2.1,0.55,0.07,BLK,0,1.4,f-0.06); P.box(2.0,0.05,0.08,STL,0,1.25,f-0.05); P.box(2.0,0.05,0.08,STL,0,1.4,f-0.05); P.box(2.0,0.05,0.08,STL,0,1.55,f-0.05);
+  P.cyl(0.07,2.3,STL,1.3,2.15,z0-0.95);                                        /* escape vertical */
+  P.box(2.5,0.3,0.4,DK,0,0.6,f); P.box(2.5,0.3,0.4,DK,0,0.6,-f);
+  P.box(0.4,0.16,0.06,0xd01818,0.9,0.95,-f-0.02,'b'); P.box(0.4,0.16,0.06,0xd01818,-0.9,0.95,-f-0.02,'b');
+  dTruck(P,len,cab);
+}
+function stripeSide(P,xs,y,z0,z1,n,c1,c2,w){ var d=(z1-z0)/n; for(var i=0;i<n;i++) P.box(0.05,w||0.16,d*0.94,(i%2)?c2:c1,xs,y,z0+d*(i+0.5)); }
+function mkAljibe(P,o){
+  var c=0xee9b0f;
+  xTruckBase(P,9.0,c);
+  P.cyl(1.08,5.8,c,0,2.2,-1.1,PI/2,0);
+  [-3.5,-1.1,1.3].forEach(function(z){ P.cyl(1.12,0.18,0xb8760a,0,2.2,z,PI/2,0); });
+  P.cyl(0.45,0.2,EPD,0,3.3,-1.1); P.cyl(0.38,0.1,STL,0,3.42,-1.1);           /* boca de hombre */
+  [-1,1].forEach(function(s){ P.box(0.05,0.3,5.0,STL,s*0.6,3.35,-1.1); P.box(0.05,0.05,5.0,STL,s*0.6,3.5,-1.1); stripeSide(P,s*1.045,1.85,-3.9,1.7,9,0xd01818,0xeeeeee,0.16);
+    P.box(0.4,0.7,0.9,0x7a7d80,s*1.12,1.25,2.0); });
+  P.box(2.3,0.12,0.14,CH,0,0.72,-4.6); P.box(0.8,0.5,0.4,0x3a78b8,1.0,1.2,-4.45); P.box(0.8,0.5,0.4,0x3a78b8,-1.0,1.2,-4.45);
+  P.box(0.1,1.5,0.1,STL,0.5,2.2,-4.1); P.box(0.1,1.5,0.1,STL,-0.5,2.2,-4.1); P.box(1.0,0.06,0.06,STL,0,2.5,-4.1);   /* escalera */
+  wheels(P,[[-1.2,3.0],[1.2,3.0],[-1.2,-2.4],[1.2,-2.4],[-1.2,-3.7],[1.2,-3.7]],0.6,0.45);
+  [3.0,-2.4,-3.7].forEach(function(z){ P.box(0.62,0.06,1.0,c,1.2,1.3,z); P.box(0.62,0.06,1.0,c,-1.2,1.3,z); });
+  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.2,3.4,0,0,'b');
+  dAljibe(P,c);
+}
+function mkPetro(P,o){
+  xTruckBase(P,9.4,0xb8322a);
+  P.cyl(1.1,6.0,0xd6d9dc,0,2.25,-1.25,PI/2,0);
+  [-3.6,-1.25,1.1].forEach(function(z){ P.cyl(1.14,0.2,0xc0392b,0,2.25,z,PI/2,0); });
+  [-3.0,-1.25,0.5].forEach(function(z){ P.cyl(0.35,0.2,EPD,0,3.4,z); P.cyl(0.3,0.1,STL,0,3.52,z); });
+  P.box(0.05,0.7,0.7,0xf2b300,1.14,2.3,-1.25,'b',0,0,PI/4); P.box(0.05,0.7,0.7,0xf2b300,-1.14,2.3,-1.25,'b',0,0,PI/4);
+  P.box(0.8,0.7,0.5,0x333333,1.28,1.45,-3.9); P.cyl(0.3,0.5,0xf2b300,1.28,1.45,-3.9,0,PI/2);
+  P.cyl(0.25,0.8,EPD,-1.28,1.4,-3.9,0,PI/2); P.box(0.8,0.3,0.05,0xf2b300,0,1.2,-4.73);
+  wheels(P,[[-1.2,3.2],[1.2,3.2],[-1.2,-2.5],[1.2,-2.5],[-1.2,-3.8],[1.2,-3.8]],0.6,0.45);
+  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.2,3.6,0,0,'b');
+  dPetro(P);
+}
+function mkExpl(P,o){
+  var R=0x9c2a20, RD=0x7e2018, AL=0xb9bec3;
+  mkPickup(P,{stripe:0xf0e6d8,nobeacon:o.nobeacon,nobar:true,single:true});
+  P.box(1.9,1.28,2.62,R,0,1.72,-1.1);                                       /* caja cerrada */
+  P.box(1.94,0.1,2.66,RD,0,2.38,-1.1); P.box(1.98,0.26,2.68,AL,0,1.12,-1.1);   /* cubierta y faldón de aluminio estriado */
+  for(var i=0;i<6;i++) P.box(2.0,0.025,0.05,0x8c9196,0,1.04+i*0.045,-1.1+((i%2)?0.5:-0.5));
+  [-1,1].forEach(function(sx){
+    P.box(0.03,1.0,0.8,RD,sx*0.955,1.82,-0.55); P.box(0.04,0.1,0.18,STL,sx*0.97,1.8,-0.2); P.box(0.03,1.0,0.03,BLK,sx*0.96,1.82,-0.95); P.box(0.03,1.0,0.03,BLK,sx*0.96,1.82,-0.15);   /* puerta lateral */
+    P.box(0.04,0.4,0.4,0xe0661a,sx*0.96,2.0,-1.9,'b',0,0,PI/4);                                                                                                            /* rombo de riesgo */
+    P.cyl(0.1,0.5,0xd01818,sx*0.99,1.55,-2.3);                                                                                                                              /* extintor */
+    P.cyl(0.015,1.1,0x222222,sx*0.88,2.95,-0.2); P.cyl(0.015,1.0,0x222222,sx*0.88,2.9,-2.3);                                                                                 /* mástiles de banderas */
+  });
+  P.cyl(0.42,0.28,0x121212,0,2.65,-0.35); P.cyl(0.27,0.3,0x9a9a95,0,2.65,-0.35); P.cyl(0.07,0.32,0x2a2a2a,0,2.65,-0.35);                                                        /* rueda de repuesto sobre el techo */
+  if(!o.nolid) P.box(1.84,0.1,1.9,0x333333,0,2.5,-1.45);
+  P.box(1.9,0.14,0.3,AL,0,0.72,-2.58); P.box(0.4,0.16,0.06,0xd01818,0.72,1.1,-2.43,'b'); P.box(0.4,0.16,0.06,0xd01818,-0.72,1.1,-2.43,'b');
+  P.box(0.5,0.16,0.04,0xe8e8e0,0,0.8,-2.76);
+}
+function mkUBT(P,o){
+  xTruckBase(P,10.2,0xf3f3ef);
+  P.box(2.5,1.3,5.8,0xe9e9e4,0,2.0,-1.5);
+  P.cyl(0.78,1.7,0xe0661a,0,3.5,0.6,0,0,'p'); P.cyl(0.78,1.7,0xe0661a,0,3.5,-2.0,0,0,'p');
+  P.box(1.8,0.9,1.3,0xc9c9c4,0,3.25,-4.0); P.box(2.5,0.12,1.3,CH,0,1.28,-4.55);
+  P.box(0.05,0.8,0.8,0xd01818,1.27,2.1,-1.5,'b',0,0,PI/4); P.box(0.05,0.8,0.8,0xd01818,-1.27,2.1,-1.5,'b',0,0,PI/4);
+  P.box(0.05,0.3,2.6,0x1d5fa8,1.27,1.6,-1.5,'b'); P.box(0.05,0.3,2.6,0x1d5fa8,-1.27,1.6,-1.5,'b');
+  wheels(P,[[-1.2,3.5],[1.2,3.5],[-1.2,-2.6],[1.2,-2.6],[-1.2,-3.9],[1.2,-3.9]],0.62,0.46);
+  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.2,3.9,0,0,'b');
+  dUBT(P);
+}
+function mkPluma(P,o){
+  var W=0xf1f1ec;
+  xTruckBase(P,9.8,W);
+  P.box(2.42,0.14,1.9,0xf2c200,0,1.12,3.8); P.box(2.42,0.1,1.9,0xf2c200,0,2.1,3.8);        /* franjas reflectantes */
+  P.box(2.4,0.2,5.2,CH,0,1.15,-1.5);                                                      /* cubierta plana */
+  [-1,1].forEach(function(s){ P.box(0.08,0.5,5.2,0x8a8f95,s*1.16,1.5,-1.5);
+    P.box(0.06,0.06,5.2,0xf2c200,s*1.18,1.55,-1.5); P.box(0.06,0.06,5.2,0xf2c200,s*1.18,2.0,-1.5); for(var q=0;q<6;q++) P.box(0.07,0.9,0.07,0xf2c200,s*1.18,1.7,-3.9+q*1.04); });
+  P.box(2.4,1.0,0.1,0xf2c200,0,1.8,1.1);                                                  /* cabezal de la cubierta */
+  P.box(1.1,1.3,1.1,EPD,0,1.9,-0.5); P.box(0.8,0.5,0.8,CH,0,2.7,-0.5); P.box(1.12,0.12,0.4,0xf2c200,0,1.5,-0.5);
+  if(!o.nofold){ P.box(0.5,0.5,5.0,EPD,0,2.9,-3.0); P.box(0.52,0.12,0.5,0xf2c200,0,3.19,-2.0); P.box(0.38,0.4,3.0,0xe6e6e0,0,2.9,-6.0); }
+  wheels(P,[[-1.2,3.4],[1.2,3.4],[-1.2,-2.3],[1.2,-2.3],[-1.2,-3.6],[1.2,-3.6]],0.6,0.45);
+  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.2,3.7,0,0,'b');
+  dPluma(P);
+}
+
+/* ---------- camión de bajo perfil (Epiroc Minetruck): articulado, cabina a la izquierda, motor a la derecha, tolva amarilla ---------- */
+function mtChassis(P,b){
+  P.box(1.8,0.6,5.0,EPD,0,1.0,-2.2);                                       /* bastidor trasero */
+  P.box(1.0,0.9,0.9,EPD,0,1.2,0.75);                                       /* articulación */
+  P.box(2.2,0.9,3.3,b,0,1.35,2.9);                                         /* sección delantera */
+  P.box(1.0,1.0,2.4,b,0.6,2.2,3.35); louv(P,0.6,1.95,4.58,0.85,5,0.15,EPD,true);   /* motor y parrilla */
+  P.cyl(0.07,1.3,STL,1.0,3.0,2.6);
+  P.box(1.25,0.45,1.75,b,-0.55,1.9,3.3);                                   /* piso de cabina */
+  [[-1.1,2.45],[0.0,2.45],[-1.1,4.15],[0.0,4.15]].forEach(function(q){ P.box(0.09,1.25,0.09,EPD,q[0],2.65,q[1]); });
+  P.box(1.1,0.9,1.6,GL,-0.55,2.6,3.3); P.box(1.4,0.1,1.95,EPD,-0.55,3.3,3.3);
+  P.box(2.4,0.45,0.4,EPD,0,0.8,4.62); P.box(2.4,0.45,0.4,EPD,0,0.8,-4.7);
+  P.box(0.5,0.2,0.06,0xfff4d0,-0.9,1.45,4.62,'b'); P.box(0.5,0.2,0.06,0xfff4d0,0.95,1.5,4.62,'b');
+  P.box(0.45,0.16,0.06,0xd01818,0.9,1.2,-4.93,'b'); P.box(0.45,0.16,0.06,0xd01818,-0.9,1.2,-4.93,'b');
+  wheels(P,[[-1.15,3.2],[1.15,3.2],[-1.15,-3.0],[1.15,-3.0]],0.78,0.55);
+  P.box(0.72,0.12,1.9,b,1.15,1.66,3.2); P.box(0.72,0.12,1.9,b,-1.15,1.66,3.2);
+  dMinetruck(P,b);
+}
+function mkCamion(P,o){
+  mtChassis(P,EPY);
+  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,-0.55,3.45,3.3,0,0,'b');
+}
+function mtBedParts(BP,Y){                                                  /* tolva: origen en el pivote trasero, se extiende hacia +z */
+  BP.box(2.7,0.22,5.8,EPD,0,0.1,2.9); BP.box(0.16,1.2,5.8,Y,1.3,0.7,2.9); BP.box(0.16,1.2,5.8,Y,-1.3,0.7,2.9);
+  BP.box(2.7,1.7,0.2,Y,0,0.95,5.7); BP.box(2.7,0.9,0.2,Y,0,0.55,0.1);
+  BP.box(2.7,0.3,0.7,Y,0,1.78,5.3,'p',-0.4);
+  for(var i=1;i<6;i++){ BP.box(0.08,1.2,0.12,EPD,1.38,0.7,i); BP.box(0.08,1.2,0.12,EPD,-1.38,0.7,i); }
+  BP.box(0.2,0.12,5.8,EPD,1.3,1.33,2.9); BP.box(0.2,0.12,5.8,EPD,-1.3,1.33,2.9);
+}
+function mkDamper(P,o){
+  var b=EPY; mtChassis(P,b);                                                 /* tolva fija (la escala 0,74 se aplica en makeDamper) */
+  P.box(2.7,0.22,5.8,EPD,0,1.72,-1.5); P.box(0.16,1.2,5.8,b,1.3,2.32,-1.5); P.box(0.16,1.2,5.8,b,-1.3,2.32,-1.5);
+  P.box(2.7,1.7,0.2,b,0,2.57,1.3); P.box(2.7,0.9,0.2,b,0,2.17,-4.3);
+  P.cyl(0.14,0.2,AMB_,-0.55,3.45,3.3,0,0,'b');
+  hyd(P,0.75,1.4,-2.0,0.75,1.72,-0.9,0.08); hyd(P,-0.75,1.4,-2.0,-0.75,1.72,-0.9,0.08);
+}
+
+/* ---------- portador de las cuadrillas de frente (jumbo / robo-shot / pernera) ---------- */
+function carrierParts(P,body,wheelsList,rw,ww){
+  P.box(2.0,0.6,7.0,EPD,0,1.0,-0.4);
+  P.box(2.2,1.2,3.0,body,0,1.9,-2.6); P.box(2.1,0.1,2.9,EPG,0,2.55,-2.6);
+  louv(P,1.12,1.7,-2.6,2.2,5,0.15,EPD); louv(P,-1.12,1.7,-2.6,2.2,5,0.15,EPD);
+  P.box(1.45,1.5,1.9,EPD,-0.9,2.45,0.1); P.box(1.3,0.85,0.06,GL,-0.9,2.6,1.07); P.box(0.06,0.85,1.5,GL,-1.64,2.6,0.1); P.box(0.06,0.85,1.5,GL,-0.16,2.6,0.1);
+  P.box(1.7,0.1,2.1,EPG,-0.9,3.25,0.1);
+  P.box(2.2,1.0,2.3,body,0,1.5,2.5);
+  P.box(0.9,0.14,0.14,0xffc400,0,2.1,3.7); P.box(0.4,0.16,0.07,0xfff4d0,-1.0,1.5,3.68,'b'); P.box(0.4,0.16,0.07,0xfff4d0,1.0,1.5,3.68,'b');
+  P.box(0.4,0.15,0.07,0xd01818,-0.9,1.7,-4.13,'b'); P.box(0.4,0.15,0.07,0xd01818,0.9,1.7,-4.13,'b');
+  [[-1.65,3.2],[1.65,3.2],[-1.65,-3.7],[1.65,-3.7]].forEach(function(q){ P.box(0.3,0.9,0.3,CGR,q[0],0.55,q[1]); P.box(0.7,0.12,0.7,0x555555,q[0],0.1,q[1]); });
+  wheelsList.forEach(function(q){ P.box(0.8,0.1,1.9,body,q[0],rw*2+0.06,q[1]); });
+  wheels(P,wheelsList,rw,ww);
+}
+
+/* ============ v53: capa de detalle (mangueras, cilindros, barandas, luces con carcasa, chevrones, guardabarros…) ============ */
+function tube(P,x1,y1,z1,x2,y2,z2,r,col,seg){            /* cilindro delgado entre dos puntos (manguera, tubo, vástago) */
+  var dx=x2-x1, dy=y2-y1, dz=z2-z1, L=Math.sqrt(dx*dx+dy*dy+dz*dz); if(L<1e-4) return;
+  var q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/L,dy/L,dz/L));
+  var e=new THREE.Euler().setFromQuaternion(q,'YXZ');
+  P.add(new THREE.CylinderGeometry(r,r,L,seg||7),col,'p',(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,e.x,e.y,e.z);
+}
+function hose(P,pts,r,col){ for(var i=0;i<pts.length-1;i++) tube(P,pts[i][0],pts[i][1],pts[i][2],pts[i+1][0],pts[i+1][1],pts[i+1][2],r,col||BLK); }
+function hyd(P,x1,y1,z1,x2,y2,z2,r){                      /* cilindro hidráulico: camisa oscura + vástago cromado */
+  var mx=x1+(x2-x1)*0.55, my=y1+(y2-y1)*0.55, mz=z1+(z2-z1)*0.55;
+  tube(P,x1,y1,z1,mx,my,mz,r*1.5,EPD,9); tube(P,mx,my,mz,x2,y2,z2,r*0.7,0xd4d8db,7);
+  P.box(r*3.4,r*3.4,r*1.2,STL,x1,y1,z1); P.box(r*2.6,r*2.6,r*1.2,STL,x2,y2,z2);
+}
+function lamp(P,x,y,z,w,h,col,dir){ P.box(w+0.09,h+0.09,0.05,BLK,x,y,z-dir*0.004); P.box(w,h,0.05,col,x,y,z+dir*0.024,'b'); }
+function flap(P,x,y,z,w){ P.box(w||0.7,0.46,0.05,BLK,x,y,z); P.box((w||0.7)*0.8,0.08,0.06,0x777777,x,y-0.1,z); }
+function rail(P,x,y,z,len,h,alongZ,col){                    /* baranda: postes cada ~1,1 m + pasamanos + travesaño */
+  var n=Math.max(2,Math.round(len/1.1)+1), c=col||0xf2c200, i, t;
+  for(i=0;i<n;i++){ t=-len/2+len*i/(n-1); if(alongZ) P.box(0.05,h,0.05,c,x,y+h/2,z+t); else P.box(0.05,h,0.05,c,x+t,y+h/2,z); }
+  if(alongZ){ P.box(0.05,0.05,len,c,x,y+h,z); P.box(0.04,0.04,len,c,x,y+h*0.5,z); }
+  else { P.box(len,0.05,0.05,c,x,y+h,z); P.box(len,0.04,0.04,c,x,y+h*0.5,z); }
+}
+function chevrons(P,x,y,z,w,h,n,c1,c2,dir){ var dx=w/n, i; for(i=0;i<n;i++) P.box(dx*0.62,h*0.98,0.03,(i%2)?c2:c1,x-w/2+dx*(i+0.5),y,z+dir*0.016,'p',0,0,0.55); }
+function rungs(P,x,y0,y1,z,w,n,col){ P.box(0.05,y1-y0,0.05,col,x-w/2,(y0+y1)/2,z); P.box(0.05,y1-y0,0.05,col,x+w/2,(y0+y1)/2,z); for(var i=0;i<n;i++) P.box(w,0.04,0.05,col,x,y0+(y1-y0)*(i+0.5)/n,z); }
+function fan(P,x,y,z,r,dir){ P.cyl(r,0.05,EPD,x,y,z,PI/2,0); P.cyl(r*0.22,0.08,STL,x,y,z+dir*0.02,PI/2,0); for(var i=0;i<4;i++) P.box(r*1.7,0.025,0.05,0x40454a,x,y,z+dir*0.03,'p',0,0,i*PI/4+0.3); }
+function stepsX(P,x,z,ys,col){ ys.forEach(function(y){ P.box(0.42,0.05,0.3,col||STL,x,y,z); }); }
+
+function dPickup(P,o){
+  [-1,1].forEach(function(s){ P.box(0.62,0.03,0.03,BLK,s*0.38,1.56,1.17,'p',-0.55,0,s*0.1); });          /* limpiaparabrisas */
+  lamp(P,0.5,0.74,2.45,0.18,0.12,0xfff4d0,1); lamp(P,-0.5,0.74,2.45,0.18,0.12,0xfff4d0,1);            /* faros de neblina */
+  [-0.62,0.62].forEach(function(x){ P.cyl(0.035,0.55,BLK,x,1.1,2.52); }); P.box(1.3,0.05,0.05,BLK,0,1.4,2.52); P.box(1.3,0.05,0.05,BLK,0,0.85,2.55);   /* defensa delantera */
+  P.box(0.5,0.3,0.04,BLK,0,1.12,2.52);
+  P.box(0.8,0.04,0.5,BLK,0,1.245,1.75); P.box(0.8,0.04,0.04,STL,0,1.26,1.5);                            /* respiradero del capó */
+  [-1,1].forEach(function(s){ P.box(0.08,0.05,1.75,STL,s*0.92,1.51,-1.55); P.box(0.03,0.03,0.2,STL,s*0.98,1.2,0.0); });   /* borde de la tolva, remolque */
+  P.box(1.8,0.05,0.07,STL,0,1.51,-0.72); P.box(1.8,0.05,0.07,STL,0,1.51,-2.4);
+  P.box(0.1,0.12,0.25,CH,0,0.5,-2.62); P.cyl(0.04,0.1,STL,0,0.5,-2.76,PI/2,0);                         /* gancho de remolque */
+  P.box(1.1,0.04,0.04,0xe8e8e0,0,1.12,-2.42); P.box(0.3,0.05,0.05,BLK,0,1.3,-2.42);                     /* manilla del portón */
+  if(!o.nobar){ P.box(1.5,0.07,0.07,BLK,0,2.12,-0.82); [-1,1].forEach(function(s){ P.box(0.06,0.06,0.5,BLK,s*0.72,1.9,-1.05); }); }
+}
+
+function dJumbo(P,b){
+  /* mangueras del carrete hacia la base de los brazos */
+  hose(P,[[-0.95,2.6,-0.9],[-0.95,3.05,0.1],[-0.85,2.85,1.1]],0.04); hose(P,[[-0.6,2.55,-0.9],[-0.2,3.15,0.35],[0.85,2.95,1.1]],0.04);
+  hose(P,[[-0.5,2.4,-0.9],[0.0,3.1,0.55],[0.7,2.9,1.1]],0.035,0xe0661a);
+  [-1,1].forEach(function(s){ hose(P,[[s*0.4,1.3,-1.1],[s*0.62,0.95,-2.0],[s*0.4,1.3,-2.8]],0.05); });   /* articulación */
+  stepsX(P,1.38,-0.6,[1.15,1.7,2.25]); P.cyl(0.03,1.5,STL,1.55,1.95,-0.3);
+  rail(P,1.0,2.58,-3.85,3.0,0.4,true); rail(P,-1.0,2.58,-3.85,3.0,0.4,true);
+  fan(P,0.55,2.0,-5.49,0.36,-1); fan(P,-0.55,2.0,-5.49,0.36,-1);
+  flap(P,1.27,0.55,-4.78); flap(P,-1.27,0.55,-4.78); flap(P,1.27,0.55,-0.62); flap(P,-1.27,0.55,-0.62);
+  P.box(0.4,0.15,0.2,STL,0.6,0.7,1.2); P.box(0.4,0.15,0.2,STL,-0.6,0.7,1.2);                           /* argollas de remolque */
+  chevrons(P,0,1.25,-5.72,2.3,0.4,8,0xd01818,0xf0f0f0,-1);
+  P.box(0.5,0.5,0.8,EPG,-1.0,2.3,0.4); P.cyl(0.1,0.12,STL,-1.0,2.62,0.4);                               /* estanque hidráulico */
+  P.box(0.1,0.6,0.1,BLK,-1.1,2.95,-0.9); P.box(0.4,0.12,0.04,0xf0f0f0,0.0,1.95,-5.5);                    /* placa y baliza trasera */
+}
+
+function bhDetail(P,b){
+  [-1,1].forEach(function(s){
+    P.box(0.06,1.1,0.06,EPD,s*0.83,2.45,0.2);                                    /* marco de puerta */
+    P.box(0.05,0.34,0.2,BLK,s*1.0,2.72,0.85); P.box(0.2,0.04,0.04,BLK,s*0.92,2.62,0.85);   /* espejos */
+    P.cyl(0.025,0.7,STL,s*0.95,2.0,0.95);                                        /* agarradera */
+    flap(P,s*1.15,0.55,-1.95,0.6);
+    P.box(0.62,0.26,0.05,BLK,s*0.5,1.4,3.11);                                    /* carcasa de focos */
+    P.box(0.12,0.1,0.06,0xfff4d0,s*0.75,3.18,0.9,'b');
+    P.box(0.1,0.1,0.05,0xffa000,s*0.9,1.2,3.13,'b');
+  });
+  P.box(0.62,0.03,0.03,BLK,-0.15,2.0,0.93,'p',0,0,0.12); P.box(1.5,0.08,0.12,BLK,0,3.17,0.82); P.box(0.3,0.1,0.06,0xfff4d0,0.4,3.17,0.89,'b'); P.box(0.3,0.1,0.06,0xfff4d0,-0.4,3.17,0.89,'b');
+  P.cyl(0.09,0.6,BLK,-0.62,2.2,1.45); P.cyl(0.11,0.08,STL,-0.62,2.52,1.45);      /* pre-filtro de aire */
+  P.box(1.9,0.28,0.25,EPD,0,0.85,3.2); P.box(0.8,0.1,0.04,0xe8e8e0,0,1.0,3.33);      /* parachoques y patente */
+  P.box(1.7,0.5,0.5,EPG,0,1.05,-2.45); P.box(0.9,0.3,0.06,0xd01818,0,1.0,-2.72,'p');   /* contrapeso / cubierta trasera */
+  hose(P,[[-0.55,1.5,0.9],[-0.55,1.0,1.8],[-0.55,1.2,2.6]],0.045);
+}
+
+function dLhdRear(R,Y){
+  R.box(0.05,0.85,0.06,EPD,0.55,2.75,-0.93);                                           /* montante central del parabrisas */
+  R.box(0.55,0.03,0.03,BLK,0.3,2.4,-0.95,'p',0,0,0.12);
+  R.box(1.2,0.1,0.12,BLK,0.55,3.34,-0.9); [0.2,0.4,0.7,0.9].forEach(function(x){ R.box(0.12,0.08,0.06,0xfff4d0,x,3.33,-0.83,'b'); });
+  [-1,1].forEach(function(s){ rail(R,s*0.98,2.15,-2.4,2.6,0.42,true); flap(R,s*1.5,0.55,-3.25,0.85); });
+  R.cyl(0.1,1.4,BLK,-0.8,2.85,-3.6); R.cyl(0.24,0.7,EPG,-0.8,2.5,-3.6); R.cyl(0.13,0.06,BLK,-0.8,3.58,-3.6);   /* escape */
+  R.cyl(0.26,0.9,EPG,-0.4,2.55,-2.25); R.cyl(0.18,0.18,BLK,-0.4,3.05,-2.25);                                   /* filtro de aire */
+  stepsX(R,1.58,-0.95,[0.95,1.55,2.15]); R.cyl(0.03,1.4,STL,1.3,2.0,-0.88);
+  chevrons(R,0,0.95,-4.42,2.6,0.2,12,0xd01818,0xf0f0f0,-1);
+  R.box(1.1,0.35,0.04,0x15130f,0,1.6,-4.3); R.box(0.8,0.1,0.05,0xf0f0f0,0,1.6,-4.34);   /* placa de modelo */
+  R.box(0.28,0.5,0.3,0xd01818,-1.0,2.3,-1.4); R.cyl(0.07,0.4,0xd01818,-1.0,2.65,-1.4);   /* extintor */
+}
+function dLhdFront(F,Y){
+  lamp(F,0.9,1.6,2.92,0.45,0.18,0xfff4d0,1); lamp(F,-0.9,1.6,2.92,0.45,0.18,0xfff4d0,1);
+  F.box(2.2,0.22,0.3,EPD,0,0.7,2.9); F.box(0.3,0.2,0.3,STL,0,0.5,3.0);                 /* placa de protección y argolla */
+  F.cyl(0.2,0.25,STL,0,1.72,-0.35); F.cyl(0.08,0.35,EPD,0,1.9,-0.35);
+  [-1,1].forEach(function(s){ hose(F,[[s*0.45,1.7,-0.2],[s*0.62,1.95,0.7],[s*0.5,2.0,1.5]],0.045); F.box(0.14,0.14,0.14,STL,s*0.5,2.0,1.5); });
+  F.box(1.4,0.06,0.2,0xf0f0f0,0,1.92,2.9); F.box(0.5,0.3,0.05,EPD,0.9,1.15,2.93);
+  [-1,1].forEach(function(s){ F.box(0.9,0.12,0.06,0xd01818,s*1.5,1.9,3.0,'b'); });
+}
+function dLhdArms(AP,Y){
+  [-1,1].forEach(function(s){ hyd(AP,s*0.62,-0.35,0.4,s*0.9,0.28,1.8,0.09); AP.box(0.18,0.7,0.16,EPD,s*0.55,0.45,2.9,'p',0.4); });
+  hyd(AP,0,0.4,0.3,0,0.35,2.5,0.08);
+  AP.cyl(0.16,2.2,EPD,0,0,2.9,0,PI/2); AP.cyl(0.14,2.2,EPD,0,0.0,0.0,0,PI/2);
+}
+function dLhdBucket(KP,Y){
+  [-1,1].forEach(function(sx){ KP.box(0.1,0.55,1.7,Y,sx*1.55,0.62,0.8,'p',0,0,-sx*0.28); KP.box(0.12,0.12,1.74,EPD,sx*1.62,0.88,0.8); });
+  [-1.0,0,1.0].forEach(function(x){ KP.box(0.14,0.95,0.2,EPD,x,0.1,-0.2); KP.box(0.14,0.2,1.2,EPD,x,-0.35,0.8); });
+  KP.box(2.9,0.06,0.08,STL,0,0.5,0.0); KP.box(2.9,0.2,0.08,EPD,0,0.62,0.35,'p',0.45);
+  [-1,1].forEach(function(s){ KP.box(0.18,0.18,0.5,EPD,s*1.46,-0.35,1.5); KP.box(0.12,0.9,0.16,EPD,s*1.46,0.0,0.4); });
+}
+
+function dMixer(P,acc){
+  rungs(P,0,1.2,2.7,-3.7,0.55,5,STL);                                                  /* escalera trasera */
+  P.cyl(0.34,1.5,0x8f959b,-1.0,1.15,0.55,PI/2,0); P.box(0.3,0.1,0.3,EPD,-1.0,1.55,0.55);   /* estanque de agua */
+  P.box(0.4,0.55,1.3,EPG,1.0,1.15,0.7); P.cyl(0.12,0.3,STL,1.0,1.5,0.4);                   /* estanque de combustible */
+  flap(P,1.2,0.5,-3.2,0.7); flap(P,-1.2,0.5,-3.2,0.7); flap(P,1.2,0.5,1.5,0.7); flap(P,-1.2,0.5,1.5,0.7);
+  P.box(0.06,0.4,0.2,BLK,-1.38,2.55,3.4); P.box(0.2,0.04,0.04,BLK,-1.3,2.5,3.4);             /* espejo */
+  P.box(1.3,0.05,0.25,acc,-0.55,2.93,3.5);                                                  /* visera */
+  P.box(0.62,0.03,0.03,BLK,-0.5,2.1,3.44,'p',0,0,0.1);
+  P.box(0.66,0.28,0.05,BLK,0.95,1.15,3.62); P.box(0.4,0.12,0.05,STL,0.95,1.02,3.7);
+  chevrons(P,0,0.62,-3.76,2.3,0.26,8,0xd01818,0xf0f0f0,-1);
+  hose(P,[[0.9,0.95,-1.0],[1.1,0.7,-1.6],[0.95,0.95,-2.3]],0.05);
+  P.box(1.0,0.12,0.2,0xf0f0f0,0,0.62,-3.78); P.box(0.4,0.1,0.04,0xe8e8e0,0,0.8,3.83);
+}
+function mixDrumParts(D,cab,dc){                                                          /* tambor: aspas helicoidales, aros de rodadura y boca */
+  D.cyl(1.2,4.32,dc,0,0,0,0,0,'p',0.55);
+  [-1.2,0,1.2].forEach(function(s){ D.cyl(1.2-(s+2.16)/4.32*0.65+0.03,0.2,cab,0,s,0,0,0,'p'); });
+  D.cyl(1.22,0.12,STL,0,-2.16,0,0,0,'p'); D.cyl(0.6,0.16,EPG,0,2.2,0,0,0,'p');             /* tapa trasera y anillo de la boca */
+  D.cyl(1.06,0.26,0x6f757b,0,-0.6,0,0,0,'p'); D.cyl(0.9,0.26,0x6f757b,0,0.5,0,0,0,'p');   /* pistas de rodadura */
+  for(var i=0;i<16;i++){ var s2=-2.0+i*0.27, a=i*0.8, r2=1.2-(s2+2.16)/4.32*0.65+0.04; D.box(0.14,0.3,0.1,cab,Math.cos(a)*r2,s2,Math.sin(a)*r2,'p',0,-a,0); }
+}
+
+function dRobo(P,b){
+  hose(P,[[-1.0,2.7,-0.6],[-1.0,3.2,0.3],[-0.7,3.0,1.2]],0.045); hose(P,[[-1.1,2.5,-0.9],[-1.15,3.1,0.4],[-0.5,3.0,1.45]],0.04,0xe0661a);
+  P.cyl(0.55,0.5,CH,-1.15,1.9,-2.8,0,PI/2); P.cyl(0.62,0.1,EPD,-1.4,1.9,-2.8,0,PI/2); P.cyl(0.62,0.1,EPD,-0.9,1.9,-2.8,0,PI/2); P.cyl(0.5,0.3,0x22252a,-1.15,1.9,-2.8,0,PI/2);   /* carrete de manguera */
+  P.box(1.0,0.1,0.14,BLK,0.8,3.34,0.0); [0.55,0.75,1.0,1.1].forEach(function(x){ P.box(0.12,0.08,0.06,0xfff4d0,x,3.33,0.08,'b'); });
+  P.box(0.06,0.85,0.07,EPD,0.8,2.55,0.04); P.box(0.55,0.03,0.03,BLK,0.55,2.2,0.06,'p',0,0,0.12);
+  stepsX(P,1.55,-0.6,[1.15,1.7,2.25]); P.cyl(0.03,1.5,STL,1.7,1.95,-0.3);
+  rail(P,1.0,2.45,-2.65,1.8,0.4,true,0xe0661a); rail(P,-1.0,2.45,-2.65,1.8,0.4,true,0xe0661a);
+  fan(P,0.55,1.8,-3.66,0.34,-1); fan(P,-0.55,1.8,-3.66,0.34,-1);
+  flap(P,1.27,0.55,-4.78); flap(P,-1.27,0.55,-4.78); flap(P,1.27,0.55,-0.62); flap(P,-1.27,0.55,-0.62);
+  chevrons(P,0,0.9,-5.72,2.3,0.3,8,0xd01818,0xf0f0f0,-1);
+  P.cyl(0.35,0.8,EPG,0.6,2.55,-4.9,PI/2,0);                                                        /* tolva de acelerante */
+}
+function roboBoomParts(B){
+  B.box(0.36,0.4,3.2,0xe6e6e0,0,0,1.6); B.box(0.26,0.28,2.4,0xc9ccd0,0,0,4.0); B.box(0.1,0.1,5.0,0x15171a,0,0.26,2.6); B.box(0.5,0.5,0.5,CH,0,0,0.1);
+  B.cyl(0.14,0.5,STL,0,0,0.0,0,PI/2); B.cyl(0.12,0.46,STL,0,0,3.2,0,PI/2);
+  hyd(B,0.2,-0.28,0.4,0.15,-0.1,2.9,0.07);
+  hose(B,[[0.22,0.3,0.4],[0.3,0.15,1.4],[0.32,-0.2,2.6],[0.2,-0.05,3.8],[0.12,0.2,5.0]],0.045);
+  hose(B,[[-0.22,0.3,0.4],[-0.3,0.1,1.6],[-0.3,-0.25,3.0],[-0.18,0.0,4.2],[-0.1,0.2,5.2]],0.045,0xe0661a);
+  hose(B,[[0.0,0.3,0.4],[0.0,0.45,2.0],[0.05,0.3,5.0]],0.05,0x22252a);
+}
+function roboTipParts(T){ T.box(0.3,0.3,0.55,0xe0661a,0,0,0); T.box(0.14,0.14,0.3,0x2b2e33,0,0,0.36); T.cyl(0.11,0.3,STL,0,0,0.58,PI/2,0,'p',0.07); T.cyl(0.18,0.1,EPD,0,0,0.0,PI/2,0); }
+
+function dTruck(P,len,cab){
+  var f=len/2, z0=f-1.1;
+  [-1,1].forEach(function(s){ P.box(0.62,0.03,0.03,BLK,s*0.5,2.07,f-0.17,'p',0,0,s*0.1); lamp(P,s*0.82,0.64,f+0.2,0.26,0.14,0xfff4d0,1); P.box(0.04,0.1,0.14,STL,s*1.2,0.95,f-1.1); });
+  P.box(0.55,0.16,0.04,0xe8e8e0,0,0.62,f+0.22); P.box(0.4,0.2,0.04,0x2b6cb0,-0.7,2.0,f-0.16); P.box(0.04,0.1,0.8,BLK,0,3.07,f-0.8);       /* patente, insignia, bocina */
+  P.cyl(0.38,1.5,0x8f959b,-1.28,0.92,0.7,PI/2,0); P.box(0.1,0.1,1.6,STL,-1.28,0.62,0.7);                                                    /* estanque de combustible */
+  P.box(0.5,0.5,1.0,CH,1.3,0.9,0.9); P.cyl(0.25,1.2,EPG,1.28,0.95,-0.7,PI/2,0);                                                              /* baterías y estanque de aire */
+  P.box(2.3,0.12,0.1,CH,0,0.62,-f-0.33); chevrons(P,0,0.6,-f-0.21,2.3,0.28,8,0xd01818,0xf0f0f0,-1);                                          /* barra antiempotramiento */
+  P.box(0.6,0.3,0.04,0xf0f0f0,0,0.9,-f-0.02);
+}
+function dAljibe(P,c){
+  P.cyl(0.05,2.2,STL,0,0.95,-4.8,0,PI/2); for(var i=0;i<5;i++) P.box(0.1,0.1,0.14,STL,-0.9+i*0.45,0.88,-4.88);        /* barra de riego trasera */
+  [-1,1].forEach(function(s){ P.cyl(0.42,0.14,BLK,s*1.35,1.4,1.0,0,PI/2); P.cyl(0.14,0.2,STL,s*1.35,1.4,1.0,0,PI/2); hose(P,[[s*1.3,0.95,2.3],[s*1.5,0.7,1.7],[s*1.4,0.95,1.0]],0.07); });
+  rungs(P,0,1.45,3.0,-4.1,1.0,6,STL);
+  rail(P,0,3.3,-1.1,5.4,0.3,true,STL);
+  [-1,1].forEach(function(s){ P.box(0.12,0.25,0.3,CH,s*0.5,3.0,-4.0); });
+  flap(P,1.2,0.5,-4.4); flap(P,-1.2,0.5,-4.4); flap(P,1.2,0.5,2.2); flap(P,-1.2,0.5,2.2);
+  P.box(0.4,0.1,0.04,0xe8e8e0,0.9,2.6,3.6); P.box(0.04,0.4,2.6,0xc0392b,1.1,2.1,-1.1,'b');
+  P.box(0.7,0.2,0.04,0x2b6cb0,0,2.4,4.55);
+}
+function dPetro(P){
+  P.cyl(0.3,0.7,STL,0,1.45,-4.95,0,PI/2); P.cyl(0.44,0.08,EPD,-0.38,1.45,-4.95,0,PI/2); P.cyl(0.44,0.08,EPD,0.38,1.45,-4.95,0,PI/2); P.cyl(0.4,0.6,0x2a2d31,0,1.45,-4.95,0,PI/2); P.box(0.25,0.06,0.25,0xe0661a,0,1.9,-4.95);   /* carrete de manguera */
+  tube(P,0.95,1.15,-3.6,0.95,1.15,0.8,0.07,STL); tube(P,-0.95,1.15,-3.6,-0.95,1.15,0.8,0.07,STL);                                                          /* colectores */
+  rail(P,0,3.38,-1.25,6.0,0.3,true,STL);
+  [-1,1].forEach(function(s){ P.cyl(0.09,0.42,0xd01818,s*1.28,1.45,-2.4); P.box(0.2,0.2,0.2,STL,s*1.28,1.7,-2.4); flap(P,s*1.2,0.5,-4.45); flap(P,s*1.2,0.5,2.3); });
+  rungs(P,0.75,1.45,3.0,-5.05,0.6,5,STL);
+  P.box(0.05,0.5,0.5,0xf2b300,0.0,2.25,-4.2,'b',0,0,PI/4);
+}
+function dUBT(P){
+  hose(P,[[0.6,3.0,0.6],[0.9,3.5,-0.7],[0.4,3.3,-2.0]],0.07,0x22252a); hose(P,[[-0.6,3.0,0.6],[-0.9,3.5,-0.7],[-0.4,3.3,-2.0]],0.07,0x22252a);
+  rail(P,0,2.65,-1.5,5.6,0.35,true,0xe0661a);
+  P.cyl(0.8,0.12,EPD,0,4.38,0.6); P.cyl(0.8,0.12,EPD,0,4.38,-2.0);
+  rungs(P,0,1.4,2.8,-4.9,0.8,5,STL);
+  flap(P,1.2,0.5,-4.5); flap(P,-1.2,0.5,-4.5); flap(P,1.2,0.5,2.4); flap(P,-1.2,0.5,2.4);
+}
+function dPluma(P){
+  [-1,1].forEach(function(s){ P.box(0.8,0.22,0.3,EPD,s*1.45,0.95,-0.5); P.cyl(0.12,0.62,STL,s*1.78,0.62,-0.5); P.box(0.5,0.06,0.5,CGR,s*1.78,0.3,-0.5); flap(P,s*1.2,0.5,-4.2); flap(P,s*1.2,0.5,2.3);
+    P.box(0.04,0.16,1.5,0xf2c200,s*1.22,0.9,-2.9); });                                     /* estabilizadores y cinta */
+  P.box(0.5,0.4,0.3,CH,0.7,2.3,-0.5); P.cyl(0.05,0.25,0xd01818,0.6,2.6,-0.5); P.cyl(0.05,0.25,0x22aa44,0.8,2.6,-0.5);
+  P.box(1.0,1.0,0.12,0xf2c200,0,1.7,-4.15);
+}
+
+function dMinetruck(P,b){
+  P.box(0.06,1.25,0.06,EPD,-0.55,2.65,4.15); P.box(1.1,0.04,0.05,BLK,-0.55,2.2,4.2);
+  P.box(0.62,0.03,0.03,BLK,-0.3,2.28,4.18,'p',0,0,0.1);
+  rungs(P,-1.55,0.85,1.9,3.2,0.45,3,STL); P.cyl(0.03,1.4,STL,-1.4,2.5,2.55);                  /* escalera a la cabina */
+  rail(P,0.9,1.82,3.2,2.0,0.4,true,EPD);
+  lamp(P,-0.9,1.45,4.62,0.5,0.2,0xfff4d0,1); lamp(P,0.95,1.5,4.62,0.5,0.2,0xfff4d0,1);
+  P.box(1.5,0.06,0.3,0xf0f0f0,0.0,1.1,4.66);
+  P.cyl(0.09,0.6,BLK,1.0,3.35,2.6); P.cyl(0.14,0.06,BLK,1.0,3.68,2.6);
+  P.box(0.5,0.5,0.9,EPG,1.15,1.05,3.8);
+  hose(P,[[0.25,1.4,0.9],[0.45,1.0,0.75],[0.25,1.4,0.55]],0.05); hose(P,[[-0.25,1.4,0.9],[-0.45,1.0,0.75],[-0.25,1.4,0.55]],0.05);
+  P.box(0.2,0.2,0.16,STL,0.0,1.7,4.64);
+  flap(P,1.15,0.6,-3.9,0.8); flap(P,-1.15,0.6,-3.9,0.8); flap(P,1.15,0.6,2.2,0.8); flap(P,-1.15,0.6,2.2,0.8);
+  chevrons(P,0,0.8,-4.92,2.4,0.4,10,0xd01818,0xf0f0f0,-1);
+  P.box(0.5,0.18,0.05,0xe8e8e0,0.0,1.3,-4.95);
+}
+function jbFeedParts(F){                                     /* deslizadera de perforación: guías, centralizador, mangueras */
+  F.box(0.26,0.3,3.4,0x4a4d52,0,0,1.7); F.box(0.5,0.12,3.4,CYL,0,0.22,1.7); F.box(0.4,0.4,0.25,CGR,0,0,3.4);
+  F.box(0.06,0.06,3.4,STL,0.17,0.12,1.7); F.box(0.06,0.06,3.4,STL,-0.17,0.12,1.7);
+  F.cyl(0.14,0.46,EPD,0,0.1,0.15,0,PI/2); F.box(0.44,0.1,0.3,0xe0661a,0,0.3,3.3);
+  hose(F,[[0.22,0.3,0.3],[0.3,0.5,1.0],[0.2,0.35,1.9]],0.03,BLK);
+}
+
+function pickupIn(I){                                          /* interior para la vista de cabina: tablero, volante, pilares y capó */
+  var IK=0x1d1d20, R=0x9c2a20;
+  I.box(1.7,0.2,0.55,IK,0,1.5,0.92); I.box(0.5,0.1,0.06,0x2e3a46,-0.4,1.62,0.74); I.box(0.9,0.04,0.3,0x2a2a2e,0.4,1.62,0.85);
+  I.cyl(0.17,0.035,IK,-0.4,1.6,0.52,-0.9,0); I.cyl(0.05,0.05,0x555555,-0.4,1.6,0.52,-0.9,0);
+  I.box(0.07,0.62,0.07,IK,0.84,1.75,0.98,'p',-0.5); I.box(0.07,0.62,0.07,IK,-0.84,1.75,0.98,'p',-0.5); I.box(1.7,0.07,0.08,IK,0,2.04,1.1); I.box(0.26,0.07,0.05,IK,0,1.96,0.95);
+  I.box(1.78,0.14,1.45,R,0,1.17,1.6,'p',-0.05); [-1,1].forEach(function(s){ I.box(0.16,0.1,1.05,R,s*0.95,0.99,1.5); I.box(0.1,0.15,0.2,BLK,s*1.02,1.5,1.08); });
+}
+
+/* antena látigo arqueada de la L200 (curva Bézier sobre la tolva, punta naranja) */
+function whipPt(t){ var B=[-0.82,1.45,-2.12], C=[-0.95,5.2,-2.7], E=[-0.15,2.3,-3.2], u=1-t; return [u*u*B[0]+2*u*t*C[0]+t*t*E[0], u*u*B[1]+2*u*t*C[1]+t*t*E[1], u*u*B[2]+2*u*t*C[2]+t*t*E[2]]; }
+function whipAnt(P){
+  var n=9, i, a, b; P.box(0.08,0.2,0.08,0x222222,-0.82,1.35,-2.12);
+  for(i=0;i<n;i++){ a=whipPt(i/n); b=whipPt((i+1)/n); tube(P,a[0],a[1],a[2],b[0],b[1],b[2],i<n-2?0.014:0.02,i>=n-2?0xff6a00:0x222222,5); }
+}
+/* letreros con texto (canvas) y banderines de explosivos */
+function signPlane(txt,w,h,bg,fg){
+  var cv=document.createElement('canvas'); cv.width=256; cv.height=Math.max(32,Math.round(256*h/w)); var cx=cv.getContext('2d');
+  cx.fillStyle='#'+('000000'+bg.toString(16)).slice(-6); cx.fillRect(0,0,cv.width,cv.height);
+  cx.strokeStyle='#'+('000000'+fg.toString(16)).slice(-6); cx.lineWidth=4; cx.strokeRect(3,3,cv.width-6,cv.height-6);
+  cx.fillStyle=cx.strokeStyle; cx.font='bold '+Math.round(cv.height*0.5)+'px Arial, sans-serif'; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText(txt,cv.width/2,cv.height/2+2);
+  var tex=new THREE.CanvasTexture(cv); return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));
+}
+function flagPlane(w,h){
+  var cv=document.createElement('canvas'); cv.width=64; cv.height=48; var cx=cv.getContext('2d'); cx.fillStyle='#e8c010'; cx.fillRect(0,0,64,48); cx.fillStyle='#141414'; cx.fillRect(0,0,32,48);
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide})); m.geometry.translate(w/2,0,0); return m;
+}
+
+/* plataforma elevadora articulada (Manitou 160 ATJ): base roja, torreta con motor, torre negra y canasto blanco */
+function liftBody(P){
+  var R=0xc4202a, RD=0x9c1a22, BK=0x1d1d20, GR=0xcfd3d6;
+  P.box(2.5,0.5,5.0,R,0,1.0,0.1); P.box(2.4,0.18,1.0,BK,0,0.7,2.2); P.box(2.4,0.18,1.0,BK,0,0.7,-2.1);
+  [-1,1].forEach(function(s){ P.box(0.3,0.22,4.4,BK,s*0.95,0.8,0.1); flap(P,s*1.4,0.55,-2.9,0.7); });
+  wheels(P,[[-1.35,2.0],[1.35,2.0],[-1.35,-2.0],[1.35,-2.0]],0.75,0.62,GR);
+  P.cyl(1.1,0.2,BK,0,1.37,-0.5);
+  P.box(2.3,1.35,2.6,R,0,2.1,-1.0); P.box(2.2,0.14,2.5,RD,0,2.82,-1.0);                         /* torreta y tapa del motor */
+  [-1,1].forEach(function(s){ P.box(0.05,0.8,1.5,BK,s*1.16,2.0,-1.5); louv(P,s*1.17,1.7,-1.5,1.3,5,0.13,BK); P.box(0.05,0.35,0.6,0xe8e8e8,s*1.17,2.45,-0.4); });
+  P.box(0.35,0.22,0.06,0xfff4d0,0,2.2,0.32,'b'); P.cyl(0.04,0.6,0x333333,0.95,3.25,-1.8); P.cyl(0.13,0.18,AMB_,0.95,3.62,-1.8,0,0,'b');
+  [-1,1].forEach(function(s){ P.box(0.32,2.7,0.34,BK,s*0.55,3.3,-2.0,'p',0.12); P.cyl(0.14,0.7,STL,s*0.55,4.45,-2.1,0,PI/2); });   /* torre del aguilón */
+  hyd(P,0.0,2.6,-1.6,0.0,3.9,-1.9,0.09); P.box(1.4,0.14,0.14,BK,0,3.6,-2.0);
+  chevrons(P,0,1.0,-2.42,2.2,0.3,8,0xd01818,0xf0f0f0,-1);
+  [[-1.55,2.6],[1.55,2.6],[-1.55,-2.6],[1.55,-2.6]].forEach(function(q){ P.box(0.28,0.9,0.28,CGR,q[0],0.55,q[1]); P.box(0.7,0.12,0.7,0x555555,q[0],0.1,q[1]); });
+  rungs(P,1.1,0.9,2.2,0.25,0.5,3,STL);
+}
+function liftBasket(kp){
+  var W=0xdfe3e6, G=0x9aa0a6;
+  kp.box(1.5,0.12,1.1,G,0,0,0); kp.box(1.5,0.4,0.05,W,0,0.25,0.55); kp.box(1.5,0.4,0.05,W,0,0.25,-0.55); kp.box(0.05,0.4,1.1,W,-0.72,0.25,0); kp.box(0.05,0.4,1.1,W,0.72,0.25,0);
+  [[-0.72,0.55],[0.72,0.55],[-0.72,-0.55],[0.72,-0.55]].forEach(function(q){ kp.box(0.05,1.1,0.05,W,q[0],0.55,q[1]); });
+  [0.62,1.1].forEach(function(y){ kp.box(1.5,0.05,0.05,W,0,y,0.55); kp.box(1.5,0.05,0.05,W,0,y,-0.55); kp.box(0.05,0.05,1.1,W,-0.72,y,0); kp.box(0.05,0.05,1.1,W,0.72,y,0); });
+  kp.box(0.5,0.16,0.03,0x1d1d20,-0.4,0.28,0.585); kp.box(0.5,0.16,0.03,0x1d1d20,0.4,0.28,0.585); [-0.55,-0.4,-0.25,0.25,0.4,0.55].forEach(function(x){ kp.box(0.08,0.08,0.04,0xf2a900,x,0.28,0.6,'b'); });
+  kp.box(0.6,0.5,0.4,0x1d1d20,0,-0.35,-0.1); kp.box(0.3,0.18,0.1,0xd01818,0.0,0.55,-0.5);
+}
+
+lhdMesh=makeLHD(); scene.add(lhdMesh);
 /* camioneta escolta del jugador: carrocería biselada, 4 ruedas con dirección y giro, baliza, bandera, focos y haces */
+var carBody, carIn;
 (function(){
   var P=new Parts(); mkPickup(P,{body:0xefefe9,stripe:0xff7a00,nowheels:true,nobeacon:true});
-  P.box(0.5,0.06,0.5,0x2a2a2a,0,1.94,-0.1); P.cyl(0.012,3.0,0x222222,-0.8,2.35,-2.2,0,0,'p');
-  car.add(P.build());
+  whipAnt(P);
+  carBody=P.build(); car.add(carBody); var CI=new Parts(); pickupIn(CI); carIn=CI.build(); carIn.visible=false; car.add(carIn);
   [[-0.98,1.5,1],[0.98,1.5,1],[-0.98,-1.5,0],[0.98,-1.5,0]].forEach(function(q){
     var st=new THREE.Group(); st.position.set(q[0],0.44,q[1]);
     var A=new Parts(); wheelParts(A,0,0,0,0.44,0.34); var m=A.buildVC(); st.add(m); car.add(st); carW.push({st:st,sp:m,front:q[2]});
   });
-  beacon=new THREE.Mesh(new THREE.SphereGeometry(0.15,12,10),new THREE.MeshBasicMaterial({color:0xff2a1a})); beacon.position.set(-0.24,2.02,0.3); car.add(beacon);
-  beacon2=new THREE.Mesh(new THREE.SphereGeometry(0.15,12,10),new THREE.MeshBasicMaterial({color:0x2a6bff})); beacon2.position.set(0.24,2.02,0.3); car.add(beacon2);
+  beacon=new THREE.Mesh(new THREE.SphereGeometry(0.15,12,10),new THREE.MeshBasicMaterial({color:0xff2a1a})); beacon.position.set(-0.24,2.03,-0.82); car.add(beacon);
+  beacon2=new THREE.Mesh(new THREE.SphereGeometry(0.15,12,10),new THREE.MeshBasicMaterial({color:0x2a6bff})); beacon2.position.set(0.24,2.03,-0.82); car.add(beacon2);
   flag=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.38,6,1),new THREE.MeshBasicMaterial({color:0xff6a00,side:THREE.DoubleSide}));
-  flag.geometry.translate(0.31,0,0); flag.position.set(-0.8,3.65,-2.2); car.add(flag);
+  flag.geometry.translate(0.31,0,0); flag.position.set(-0.15,2.5,-3.2); car.add(flag);
   spot=new THREE.SpotLight(0xfff0d0,2.6,48,0.62,0.55,1.1);
   spot.position.set(0,1.0,1.9); spot.target.position.set(0,0.3,14); car.add(spot); car.add(spot.target);
   var pl=new THREE.PointLight(0xffe0b0,0.7,12,2); pl.position.set(0,2.4,0.2); car.add(pl);
@@ -2299,61 +2913,9 @@ function mkBus(P,o){
   P.cyl(0.1,0.15,AMB_,0,2.3,1.4,0,0,'b');
 }
 /* v42: mixer 20 % más corto; la canoa viaja plegada a un costado (derecho) y solo se despliega hacia atrás para descargar */
-var MX_CHX=1.3, MX_CHY=1.6, MX_CHZ=-3.15;
-function mixBody(P,cab){
-  P.box(2.2,0.4,7.04,DK,0,0.85,0);
-  P.box(2.4,1.8,1.52,cab,0,1.95,2.64);
-  P.box(2.2,0.75,0.06,GL,0,2.25,3.42); P.box(2.44,0.7,0.88,GL,0,2.25,2.4);
-  P.box(2.5,0.3,0.4,DK,0,0.6,3.52); P.box(2.5,0.3,0.4,DK,0,0.6,-3.44);
-  P.box(1.6,0.7,0.64,CH,0,1.5,-2.72);
-  wheels(P,[[-1.2,2.4],[1.2,2.4],[-1.2,-1.92],[1.2,-1.92],[-1.2,-2.96],[1.2,-2.96]],0.6,0.45);
-  P.box(0.4,0.18,0.06,0xfff4d0,0.85,0.95,3.56,'b'); P.box(0.4,0.18,0.06,0xfff4d0,-0.85,0.95,3.56,'b');
-  P.box(0.4,0.16,0.06,0xd01818,0.9,0.95,-3.54,'b'); P.box(0.4,0.16,0.06,0xd01818,-0.9,0.95,-3.54,'b');
-  P.cyl(0.13,0.18,AMB_,0,2.95,2.64,0,0,'b');
-}
 /* canoa en coordenadas locales: pivote en el origen, se extiende hacia -z. sg=+1 desplegada (atrás); sg=-1 plegada al costado (se extiende hacia adelante) */
-function mixChute(C,ox,oy,oz,sg){
-  C.box(0.56,0.12,2.6,0x8a8f95,ox,oy-0.05,oz+sg*-1.3);
-  C.box(0.06,0.3,2.6,CH,ox+0.27,oy+0.08,oz+sg*-1.3); C.box(0.06,0.3,2.6,CH,ox-0.27,oy+0.08,oz+sg*-1.3);
-  C.box(0.8,0.5,0.7,0x8a8f95,ox,oy+0.15,oz+sg*-0.1);
-}
-function mkMixer(P,o){
-  var cab=o.body||0xf08a1d, t=0.22, dc=0xd9d4c4;
-  mixBody(P,cab);
-  /* tambor inclinado: lado angosto hacia la cabina */
-  P.cyl(1.2,4.32,dc,0,2.3,-0.8,PI/2+t,0,'p',0.55);
-  [-1.2,0,1.2].forEach(function(s){ var r=1.2-(s+2.16)/4.32*0.65+0.03; P.cyl(r,0.2,cab,0,2.3-s*Math.sin(t),-0.8+s*Math.cos(t),PI/2+t,0,'p'); });
-  mixChute(P,MX_CHX,MX_CHY,MX_CHZ,-1);
-}
-function mkJumbo(P,o){
-  var b=o.body||0xe8751a;
-  P.box(2.9,1.1,6.4,b,0,1.2,-2.3);
-  P.box(1.5,1.4,1.7,0x2b2e33,0.7,2.4,-0.9); P.box(1.7,0.12,1.9,b,0.7,3.15,-0.9);
-  P.box(1.3,0.9,2.0,b,-0.5,2.2,-3.4);
-  P.box(0.8,0.8,0.8,CH,-0.85,2.0,1.3); P.box(0.8,0.8,0.8,CH,0.85,2.0,1.3);
-  P.box(0.3,0.35,5.2,CH,-0.85,2.5,3.2,'p',-0.12); P.box(0.22,0.22,4.4,b,-0.85,2.82,3.4,'p',-0.12);
-  P.box(0.3,0.35,5.2,CH,0.85,2.6,3.2,'p',-0.2); P.box(0.22,0.22,4.4,b,0.85,2.94,3.4,'p',-0.2);
-  wheels(P,[[-1.27,0.3],[1.27,0.3],[-1.27,-3.8],[1.27,-3.8]],0.85,0.62);
-  P.box(0.5,0.2,0.06,0xfff4d0,-0.9,1.5,0.97,'b'); P.box(0.5,0.2,0.06,0xfff4d0,0.9,1.5,0.97,'b');
-  P.box(0.4,0.16,0.06,0xd01818,0,1.6,-5.52,'b');
-  P.cyl(0.14,0.2,AMB_,0.7,3.3,-0.9,0,0,'b');
-}
-function mkBackhoe(P,o){
-  var b=o.body||0xf2b300;
-  P.box(2.0,1.0,3.2,b,0,1.3,0.2);
-  P.box(1.7,1.3,1.5,GL,0,2.45,0.2); P.box(1.9,0.12,1.9,b,0,3.15,0.2);
-  P.box(1.5,0.9,1.4,b,0,1.35,2.5);
-  P.box(0.2,0.2,2.2,b,0.85,1.0,3.0,'p',0.1); P.box(0.2,0.2,2.2,b,-0.85,1.0,3.0,'p',0.1);
-  P.box(2.9,0.7,0.5,CH,0,0.55,4.0);
-  P.box(0.4,0.45,3.0,b,0,2.5,-2.9,'p',0.4);
-  P.box(0.3,2.0,0.3,b,0,2.1,-4.15); P.box(0.7,0.6,0.6,CH,0,1.0,-4.0);
-  P.box(0.25,1.0,0.25,CH,1.2,0.6,-2.2); P.box(0.25,1.0,0.25,CH,-1.2,0.6,-2.2);
-  wheels(P,[[-1.15,-0.9],[1.15,-0.9]],0.8,0.55); wheels(P,[[-1.15,2.4],[1.15,2.4]],0.55,0.45);
-  P.box(0.4,0.15,0.06,0xfff4d0,0.5,1.4,3.2,'b'); P.box(0.4,0.15,0.06,0xfff4d0,-0.5,1.4,3.2,'b');
-  P.cyl(0.14,0.2,AMB_,0.6,3.3,0.2,0,0,'b');
-}
 var VX={};
-var DIM={pickup:[1.0,2.45],bus:[0.92,3.28],mixer:[1.3,3.52],jumbo:[1.6,5.7],backhoe:[1.45,4.3]};
+var DIM={pickup:[1.0,2.45],bus:[0.92,3.28],mixer:[1.3,3.52],jumbo:[1.6,5.7],backhoe:[1.45,3.4]};
 function makeVeh(o){
   var P=new Parts();
   (VX[o.t]||({pickup:mkPickup,bus:mkBus,mixer:mkMixer,jumbo:mkJumbo,backhoe:mkBackhoe,damper:mkDamper})[o.t])(P,o);
@@ -2518,16 +3080,16 @@ function aiUTick(a,dt){
   if(f>=1){ a.path=u.rp; a.rev=!a.rev; a.s=u.s; a.lat=0; a.stuck=0; a.blkLast=-9; a.uT=null; a.rr=(a.rr||0)+1; placeAI(a,0,true); }
 }
 /* convoy atochado de frente con otro: el convoy completo reaparece, sin que se vea, en otro tramo libre de su ruta */
-function aiRelocateGroup(G){
+function aiRelocateGroup(G,force){
   var ms=G.m, tot=ms[0].path.total, d, k, m, o, j, ns, q, ok, sg;
   if(G.rlCd>0) return false;
-  for(m=0;m<ms.length;m++) if(ms[m].uT||ms[m].dyn||ms[m].brk) return false;                  /* v41: un convoy con un equipo averiado esperando mecánicos no se reubica */
+  for(m=0;m<ms.length;m++) if(ms[m].uT||ms[m].dyn||ms[m].brk) return false;   /* force: último recurso de v51 */                  /* v41: un convoy con un equipo averiado esperando mecánicos no se reubica */
   for(sg=1;sg<=2;sg++) for(d=50*sg*0+60;d<tot-60;d+=30){
     var dd=(sg===1?d:tot-d); ok=true; var PQ=[];
     for(k=0;k<ms.length&&ok;k++){ m=ms[k]; ns=wrapS(m.s+dd,tot); q=poseAt(m,ns); if(m.lat){ q={x:q.x-Math.cos(q.psi)*m.lat,z:q.z+Math.sin(q.psi)*m.lat,psi:q.psi}; } PQ.push(q);
       for(j=0;j<k;j++){ if(aiOv(q.x,q.z,q.psi,m.hw+0.05,m.hl+0.05,PQ[j].x,PQ[j].z,PQ[j].psi,ms[j].hw+0.05,ms[j].hl+0.05)){ ok=false; break; } }
       if(!ok) break;
-      if(Math.hypot(q.x-veh.x,q.z-veh.z)<75||Math.hypot(m.x-veh.x,m.z-veh.z)<75){ ok=false; break; }
+      if(Math.hypot(q.x-veh.x,q.z-veh.z)<75||(!force&&Math.hypot(m.x-veh.x,m.z-veh.z)<75)){ ok=false; break; }
       for(j=0;j<ais.length&&ok;j++){ o=ais[j]; if(o.g===G) continue; if(Math.hypot(o.x-q.x,o.z-q.z)<m.hl+o.hl+9) ok=false; } }
     if(ok){
       for(k=0;k<ms.length;k++){ m=ms[k]; yRelease(m); m.s=wrapS(m.s+dd,tot); m.v=0; m.stuck=0; m.blkLast=-9; junc.forEach(function(J){ if(J.owner===m){ J.owner=null; J.entered=false; } }); placeAI(m,0,true); }
@@ -2537,8 +3099,8 @@ function aiRelocateGroup(G){
   return false;
 }
 /* último recurso si no puede ni dar la vuelta: reaparece, sin que se vea, en un hueco libre más adelante */
-function aiRelocate(a){
-  if(a.g||a.dyn||a.esc||a.uT||Math.hypot(a.x-veh.x,a.z-veh.z)<60) return false;
+function aiRelocate(a,force){
+  if(a.g||a.dyn||a.esc||a.uT||(!force&&Math.hypot(a.x-veh.x,a.z-veh.z)<60)) return false;
   var tot=a.path.total, st, j, o, ok, q;
   for(st=40;st<tot-40;st+=12){
     q=poseAt(a,wrapS(a.s+st,tot)); ok=Math.hypot(q.x-veh.x,q.z-veh.z)>60;
@@ -2711,6 +3273,78 @@ function yStart(a,gap,G,ov,opt){
   y.len=len+(best.oc-(best.p.occ||0)); best.p.occ=best.oc+len; y.p=best.p; y.tgt=a.s+best.ds; y.lat=Math.min(5.5,best.p.d-a.hw-0.6); y.pocket=true; ySt.pocket++;
   ySt.n++; a.yd=y; return true;
 }
+/* v51: tras 2 toques de luces, el de frente que sigue trabado RETROCEDE (él y su convoy) hasta estocadas/nichos que quedan atrás, o da la vuelta en U */
+var evA=0, evToast=0, evWin=0;
+function evLen(m){ return m.hl*2+1.5; }
+function evStart(a,seen){
+  if(!lv.escHeavy||ySt.noYield) return false;
+  seen=seen||[];
+  var G=a.g, ms=(G&&G.m.length>1)?G.m.filter(function(m){ return ais.indexOf(m)>=0&&!m.uT&&!m.dyn&&!m.brk&&m.path===a.path; }):[a], tot=a.path.total, n, i, j, p, pk, plan=[], cur=0;
+  if(!ms.length||ms.indexOf(a)<0) return false;
+  /* la cola de equipos que quedó detrás (mismo sentido, pegados) también tiene que retroceder */
+  var it=0, ch=true, bad=false, others=[];
+  while(ch&&it++<8&&!bad){
+    ch=false; var rear=ms[0], oo;
+    ms.forEach(function(m){ if(cohD(m.s-a.s,tot)<cohD(rear.s-a.s,tot)) rear=m; });
+    for(j=0;j<ais.length;j++){ oo=ais[j]; if(ms.indexOf(oo)>=0||oo.dyn||oo.uT||Math.cos(oo.psi-a.psi)<0.7) continue;
+      if(oo.path!==a.path){ if(others.indexOf(oo)<0&&seen.indexOf(oo)<0){ var ox=oo.x-rear.x, oz=oo.z-rear.z, lb2=-(ox*Math.sin(rear.psi)+oz*Math.cos(rear.psi)); if(lb2>0&&lb2<rear.hl+oo.hl+18&&Math.abs(ox*Math.cos(rear.psi)-oz*Math.sin(rear.psi))<rear.hw+oo.hw+1.0){ if(oo.brk||oo.mech){ bad=true; break; } others.push(oo); } } continue; }
+      var dq=cohD(rear.s-oo.s,tot); if(dq>0&&dq<rear.hl+oo.hl+18){ if(oo.brk||oo.mech){ bad=true; break; } (oo.g&&oo.g.m.length>1?oo.g.m:[oo]).forEach(function(q){ if(ms.indexOf(q)<0&&ais.indexOf(q)>=0&&!q.dyn&&!q.uT&&q.path===a.path){ ms.push(q); } }); ch=true; }
+    }
+  }
+  if(bad||ms.length>9) return false;
+  ms.forEach(function(m){ yRelease(m); m.sig=null; m.ysg=0; m.ysT=0; });
+  ms.sort(function(u,v){ return cohD(v.s-a.s,tot)-cohD(u.s-a.s,tot); });                       /* de adelante hacia atrás */
+  n=ms.length; pk=pathPockets(a.path).slice();
+  var fr=ms[0];
+  pk.sort(function(u,v){ return wrapS(fr.s-(u.s0+u.s1)/2,tot)-wrapS(fr.s-(v.s0+v.s1)/2,tot); });
+  for(j=0;j<pk.length&&cur<n;j++){
+    p=pk[j]; var free=p.s1-p.s0-(p.occ||0), list=[], sum=0, k=cur;
+    while(k<n&&sum+evLen(ms[k])+1<=free){ list.push(ms[k]); sum+=evLen(ms[k]); k++; }
+    if(!list.length) continue;
+    var slots=[], oc=p.occ||0, ok=true;
+    for(i=list.length-1;i>=0;i--){ var m=list[i], ct=p.s0+oc+m.hl+0.8, bd=wrapS(m.s-ct,tot); if(bd<3||bd>260){ ok=false; break; } slots.push({m:m,bd:bd,oc:oc}); oc+=evLen(m); }
+    if(!ok) continue;
+    slots.forEach(function(q){ plan.push({m:q.m,p:p,bd:q.bd,len:evLen(q.m)}); });
+    p.occ=(p.occ||0)+sum; cur=k;
+  }
+  if(cur<n){ plan.forEach(function(q){ q.p.occ=Math.max(0,(q.p.occ||0)-q.len); }); return false; }
+  ms.forEach(function(m){ seen.push(m); });
+  var P=sgPlayerProxy();
+  plan.forEach(function(q){ var m=q.m; m.yd={G:{m:[P]},ph:'go',t:0,ov:false,rev:true,pocket:true,p:q.p,len:q.len,rem:q.bd,lat:Math.min(5.5,q.p.d-m.hw-0.6),rv:0}; m.ycd=3; ySt.pocket++; ySt.n++; });
+  others.forEach(function(o){ if(seen.indexOf(o)<0&&!(o.yd&&o.yd.rev)) evStart(o,seen); });
+  return true;
+}
+function evRevTick(a,dt){
+  var y=a.yd, fx=Math.sin(a.psi), fz=Math.cos(a.psi), rx=Math.cos(a.psi), rz=-Math.sin(a.psi), i, o, blk=false, bx, bz, lb;
+  if(y.rem<=0.35){ y.ph='wait'; a.v=0; y.rv=0; return; }
+  for(i=0;i<ais.length;i++){ o=ais[i]; if(o===a||o.uT) continue; bx=o.x-a.x; bz=o.z-a.z; lb=-(bx*fx+bz*fz); if(lb<=0||lb>a.hl+o.hl+1.6) continue; if(Math.abs(bx*rx+bz*rz)<a.hw+o.hw+0.4){ blk=true; break; } }
+  if(blk){ y.rb=(y.rb||0)+dt; y.rv=0; if(y.rb>14){ yRelease(a); a.ycd=8; return; } }
+  else { y.rb=Math.max(0,(y.rb||0)-dt); y.rv=-Math.min(3.6,Math.sqrt(2*1.5*Math.max(0,y.rem-0.3))+0.3); }
+  a.v=y.rv; y.rem+=y.rv*dt; y.latNow=y.lat*Math.max(0,Math.min(1,1-y.rem/14));
+}
+/* sin estocada atrás: retrocede un poco y da la vuelta en U (otra ruta) apenas haya espacio */
+function evRuTick(a,dt){
+  var r=a.ru, i, o, blk=false, fx=Math.sin(a.psi), fz=Math.cos(a.psi), rx=Math.cos(a.psi), rz=-Math.sin(a.psi), bx, bz, lb;
+  r.t+=dt; r.c-=dt;
+  for(i=0;i<ais.length;i++){ o=ais[i]; if(o===a||o.uT) continue; bx=o.x-a.x; bz=o.z-a.z; lb=-(bx*fx+bz*fz); if(lb>0&&lb<=a.hl+o.hl+1.6&&Math.abs(bx*rx+bz*rz)<a.hw+o.hw+0.4){ blk=true; break; } }
+  a.v=blk?0:-2.4; if(!blk) r.d+=2.4*dt;
+  if(r.c<=0){ r.c=0.6; if(aiReroute(a)){ a.ru=null; return; } }
+  if(r.d>30||r.t>25){ a.ru=null; a.ycd=8; }
+}
+function evChk(a,dt){
+  if(state!=='play'||mode!=='drive'||!cur) return;
+  var fx=Math.sin(veh.h), fz=Math.cos(veh.h), dx=a.x-veh.x, dz=a.z-veh.z, lf=dx*fx+dz*fz, ll=dx*fz-dz*fx;
+  if(lf>0.5&&lf<24&&Math.abs(ll)<5&&Math.cos(veh.h-a.psi)<-0.5&&a.v<0.6&&!a.brk&&!a.mech&&!(a.bcn&&!playerBcn())&&!(a.yd&&a.yd.ph==='wait')) a.evB=(a.evB||0)+dt; else a.evB=Math.max(0,(a.evB||0)-dt*2);
+  if(a.evB>3){
+    a.evB=0; if(a.evW!==evWin){ a.evW=evWin; a.evN=0; } a.evN++;
+    if(a.evN>=4){                                                   /* último recurso: tras varios intentos fallidos, el equipo (o su convoy) reaparece más lejos */
+      var okT=(a.g&&a.g.m.length>1)?aiRelocateGroup(a.g,true):aiRelocate(a,true);
+      if(okT){ a.evN=0; if(evToast<=0){ evToast=20; toast('El equipo de frente se despeja de la ruta','ok'); } return; }
+    }
+    if(evStart(a)){ if(evToast<=0){ evToast=20; toast('Los equipos de frente retroceden a una estocada y te dejan pasar','ok'); } }
+    else if(!a.g&&a.ck&&!a.uT){ yRelease(a); if(!aiReroute(a)) a.ru={t:0,d:0,c:0.4}; if(evToast<=0){ evToast=20; toast('El equipo de frente retrocede y busca otra ruta','ok'); } }
+  }
+}
 function yRelease(a){ var y=a.yd; if(y&&y.p){ y.p.occ=Math.max(0,(y.p.occ||0)-y.len); y.p=null; } a.yd=null; }
 /* devuelve el tope de velocidad por ceder el paso (-1 = sin tope) */
 function yieldTick(a,dt){
@@ -2723,6 +3357,7 @@ function yieldTick(a,dt){
     return -1;
   }
   y.t+=dt;
+  if(y.rev&&y.ph==='go') return -1;
   if(y.ph==='go'){
     y.sw=(a.v<0.15&&!y.mech)?(y.sw||0)+dt:0; if(y.sw>3){ y.ph='wait'; y.lat=Math.max(a.lat||0,0); return 0; }
     var dS=y.tgt-a.s; if(dS>tot/2) dS-=tot;
@@ -2776,9 +3411,10 @@ function aiBlk(a){
 }
 function updateAI(dt){
   if(!ais.length||dt<=0) return;
-  aiT+=dt;
+  aiT+=dt; if(evA>0) evA-=dt; if(evToast>0) evToast-=dt;
   for(var i=0;i<ais.length;i++){
     var a=ais[i]; if(a.uT){ aiUTick(a,dt); continue; }
+    if(evA>0&&!a.dyn&&!(a.yd&&a.yd.rev)&&!a.ru) evChk(a,dt);
     var s0=a.s, l0=a.lat||0, x0=a.x, z0=a.z, p0=a.psi;
     var dc=blockedAhead(a), jb; a.lw=false; jb=a.ghost>0?0:junctionBrake(a); if(jb>dc) dc=jb;
     var wzb=workBrake(a); if(wzb>dc) dc=wzb;                                      /* cenefa cerrada / carguío segregado: nadie entra */
@@ -2802,6 +3438,7 @@ function updateAI(dt){
       if(!ySt.noCoh&&!ySt.noFront&&a.esc&&a.lead&&a.edir>0&&!ownsJ(a)){ var dg=cohD(a.s-a.lead.s,a.path.total)*a.edir, wg=a.lead.hl+13; if(dg>wg+14) a.v=Math.max(0,a.v-6*dt); else if(dg>wg+4) a.v=Math.min(a.v,Math.max(0.3,a.lead.v)); }
       if(!ySt.noCoh&&!ySt.noRear&&a.rear&&!a.rear.brk&&!ownsJ(a)){ var gr=-cohD(a.rear.s-a.s,a.path.total); if(gr>a.hl+13+22) a.v=Math.min(a.v,Math.max(0.6,a.rear.v+0.8)); }
     }
+    if(a.yd&&a.yd.rev&&a.yd.ph==='go') evRevTick(a,dt); else if(a.ru) evRuTick(a,dt);
     /* v31: sin atravesarse: si el siguiente paso choca con otro cuerpo, se queda detenido */
     a.hard=false;
     if(a.v>0.02&&!(a.ghost>0)){
@@ -3398,22 +4035,11 @@ function turnObj(O,want,dt){
 }
 
 /* --- modelos --- */
-function mkDamper(P,o){
-  var b=o.body||0xe8751a;
-  P.box(2.5,0.7,6.6,CH,0,0.95,0);
-  P.box(2.4,1.5,2.0,b,0,1.95,2.5); P.box(2.44,0.7,0.9,GL,0,2.25,2.9); P.box(2.2,0.12,2.2,b,0,2.78,2.5);
-  P.box(2.9,0.18,4.4,0x3a3935,0,1.45,-1.2);
-  P.box(0.16,1.1,4.4,b,1.4,2.0,-1.2); P.box(0.16,1.1,4.4,b,-1.4,2.0,-1.2);
-  P.box(2.9,1.1,0.16,b,0,2.0,0.95); P.box(2.9,0.9,0.14,b,0,1.9,-3.4);
-  wheels(P,[[-1.4,2.5],[1.4,2.5],[-1.4,-1.6],[1.4,-1.6]],0.85,0.7);
-  P.box(0.4,0.18,0.06,0xfff4d0,0.8,1.2,3.52,'b'); P.box(0.4,0.18,0.06,0xfff4d0,-0.8,1.2,3.52,'b');
-  P.box(0.4,0.16,0.06,0xd01818,0.9,1.2,-3.43,'b'); P.box(0.4,0.16,0.06,0xd01818,-0.9,1.2,-3.43,'b');
-  P.cyl(0.14,0.2,AMB_,0,2.95,2.5,0,0,'b');
-}
 DIM.damper=[1.75,3.5];
 function makeDamper(){
   var g=makeVeh({t:'damper'}), heap=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),M(0x4d4a43));
-  heap.position.set(0,1.5,-1.2); heap.scale.set(1.3,0.001,2.0); heap.visible=false; g.add(heap); g.userData.heap=heap;
+  g.scale.setScalar(0.74); g.userData.axles.forEach(function(a){ a.userData.r*=0.74; });
+  heap.position.set(0,1.85,-1.5); heap.scale.set(1.3,0.001,2.0); heap.visible=false; g.add(heap); g.userData.heap=heap;
   return g;
 }
 function mkPlatform(){
@@ -3923,7 +4549,7 @@ var TASKS=[
   {id:'rob',n:1,eq:'robo',name:'Robo-shot',sh:'Shotcrete',txt:'cubrir con shotcrete la malla de un frente (92 % de la superficie, sin chorreos)'}
 ];
 var SPEC={
-  pickup:{name:'Camioneta',eye:[-0.4,1.66,0.1],noAuto:1,hw:1.0,hl:2.45,L:3.0,ENG:6.5,VMAX:19,VREV:3.5,BRK:11,SM:0.62,offs:[1.55,-1.45],pr:1.0,tf:1.55,tr:1.45,cam:7.2,camH:3.1,look:1.2,ahead:5,snd:46,
+  pickup:{name:'Camioneta',eye:[-0.4,1.92,0.15],noAuto:1,hw:1.0,hl:2.45,L:3.0,ENG:6.5,VMAX:19,VREV:3.5,BRK:11,SM:0.62,offs:[1.55,-1.45],pr:1.0,tf:1.55,tr:1.45,cam:7.2,camH:3.1,look:1.2,ahead:5,snd:46,
     ctl:[{id:'beacon',lbl:'Baliza',ic:'◉',k:'t'},{id:'lights',lbl:'Luces',ic:'☀',k:'t'}]},
   bus:{name:'Liebre de personal',eye:[-0.45,1.7,3.38],noAuto:1,hw:0.92,hl:3.28,L:3.9,ENG:4.4,VMAX:15,VREV:3.0,BRK:8,SM:0.52,offs:[2.35,-2.35],pr:0.92,tf:2.0,tr:2.0,cam:7.6,camH:3.0,look:1.2,ahead:4.5,snd:38,
     ctl:[{id:'door',lbl:'Puerta',ic:'⇆',k:'t'},{id:'cabin',lbl:'Luz int.',ic:'☀',k:'t'}]},
@@ -3931,9 +4557,9 @@ var SPEC={
     ctl:[{id:'drum',lbl:'Tambor',ic:'⟳',k:'t'},{id:'chUp',lbl:'Canal',ic:'▲',k:'h'},{id:'chDn',lbl:'Canal',ic:'▼',k:'h'},{id:'pour',lbl:'Verter',ic:'⬇',k:'h'}]},
   jumbo:{name:'Jumbo',eye:[0.7,2.85,-0.2],hw:1.6,hl:5.4,L:4.0,ENG:2.4,VMAX:5.6,VREV:2.5,BRK:6,SM:0.55,offs:[3.8,-3.8],pr:1.6,tf:3.0,tr:3.0,cam:11,camH:4.2,look:2.0,ahead:4,snd:30,
     ctl:[{id:'bL',lbl:'Brazo',ic:'◀',k:'h'},{id:'bR',lbl:'Brazo',ic:'▶',k:'h'},{id:'bU',lbl:'Brazo',ic:'▲',k:'h'},{id:'bD',lbl:'Brazo',ic:'▼',k:'h'},{id:'estab',lbl:'Estab.',ic:'⏚',k:'t'},{id:'drill',lbl:'Perforar',ic:'⚒',k:'h'},{id:'arm',lbl:'Brazo 1/2',ic:'⇄',k:'t'}]},
-  backhoe:{name:'Retroexcavadora',eye:[0,2.75,-0.25,1],hw:1.45,hl:4.3,L:3.4,ENG:3.3,VMAX:8.5,VREV:3.0,BRK:8,SM:0.6,offs:[2.85,-2.85],pr:1.45,tf:2.5,tr:2.5,cam:10,camH:4.1,look:1.6,ahead:4,snd:38,
+  backhoe:{name:'Retroexcavadora',eye:[0,2.75,-0.25,1],hw:1.45,hl:3.4,L:3.4,ENG:3.3,VMAX:8.5,VREV:3.0,BRK:8,SM:0.6,offs:[2.85,-2.85],pr:1.45,tf:2.5,tr:2.5,cam:10,camH:4.1,look:1.6,ahead:4,snd:38,
     ctl:[{id:'sL',lbl:'Giro',ic:'◀',k:'h'},{id:'sR',lbl:'Giro',ic:'▶',k:'h'},{id:'bmU',lbl:'Pluma',ic:'▲',k:'h'},{id:'bmD',lbl:'Pluma',ic:'▼',k:'h'},{id:'skI',lbl:'Balanc.',ic:'⟲',k:'h'},{id:'skO',lbl:'Balanc.',ic:'⟳',k:'h'},{id:'buC',lbl:'Cerrar',ic:'⤵',k:'h'},{id:'buO',lbl:'Vaciar',ic:'⤴',k:'h'},{id:'ldU',lbl:'Pala',ic:'▲',k:'h'},{id:'ldD',lbl:'Pala',ic:'▼',k:'h'}]},
-  lhd:{name:'Cargador LHD',eye:[0,2.75,-2.3],hw:1.55,hl:4.9,L:4.2,ENG:3.5,VMAX:9.5,VREV:4.0,BRK:9,SM:0.7,offs:[3.35,-3.35],pr:1.55,tf:3.0,tr:3.0,cam:10.5,camH:4.2,look:1.5,ahead:4,snd:32,
+  lhd:{name:'Cargador LHD',eye:[0.55,2.75,-2.3],hw:1.55,hl:4.9,L:4.2,ENG:3.5,VMAX:9.5,VREV:4.0,BRK:9,SM:0.7,offs:[3.35,-3.35],pr:1.55,tf:3.0,tr:3.0,cam:10.5,camH:4.2,look:1.5,ahead:4,snd:32,
     ctl:[{id:'lfU',lbl:'Balde',ic:'▲',k:'h'},{id:'lfD',lbl:'Balde',ic:'▼',k:'h'},{id:'cur',lbl:'Cargar',ic:'⤵',k:'h'},{id:'dmp',lbl:'Vaciar',ic:'⤴',k:'h'}]}
 };
 var FOOT={name:'A pie',hw:0.4,hl:0.4,L:3,ENG:0,VMAX:0,VREV:0,BRK:0,SM:0.5,offs:[0,0],pr:0.45,tf:0.4,tr:0.4,cam:6.2,camH:2.7,look:1.1,ahead:0,snd:0,ctl:[]};
@@ -3987,7 +4613,8 @@ function makeMachine(type,o){
 function opPickup(m,o){
   var P=new Parts(); mkPickup(P,{body:o.body||0xefefe9,stripe:o.stripe||0x1d5fa8,nobeacon:true});
   var g=P.build(); m.g=g;
-  var bcn=xBeacon(m,0,2.02,0.3,'rb');
+  var I=new Parts(); pickupIn(I); var ci=I.build(); ci.visible=false; g.add(ci); m.cabIn=ci;
+  var bcn=xBeacon(m,0,2.03,-0.82,'rb');
   m.upd=function(dt,now){ bcn(now); };
   m.reset=function(){ m.st={beacon:true}; };
 }
@@ -4075,13 +4702,11 @@ function hrObjective(m,n,T){
 function hrCP(m){ return [m.x-Math.sin(m.h)*HR_CP, m.z-Math.cos(m.h)*HR_CP]; }
 function hrPick(H){ var S=hrGetSites(); if(!S.length) return -1; var k=(H.last+1+Math.floor(Math.random()*Math.max(1,S.length-1)))%S.length; if(S.length>1&&k===H.last) k=(k+1)%S.length; H.last=k; return k; }
 function opMixer(m,o){
-  var cab=o.body||0xf08a1d, dc=0xd9d4c4, t=0.22, P=new Parts();
+  var cab=o.body||NRD, dc=NOR, t=0.22, P=new Parts();
   mixBody(P,cab);
   var g=P.build(); m.g=g;
   var ax=jt(g,0,2.3,-0.8); ax.rotation.x=PI/2+t; var spin=jt(ax,0,0,0), D=new Parts();
-  D.cyl(1.2,4.32,dc,0,0,0,0,0,'p',0.55);
-  [-1.2,0,1.2].forEach(function(s){ D.cyl(1.2-(s+2.16)/4.32*0.65+0.03,0.2,cab,0,s,0,0,0,'p'); });
-  for(var i=0;i<9;i++){ var s2=-1.96+i*0.5, a=i*0.9, r2=1.2-(s2+2.16)/4.32*0.65+0.04; D.box(0.16,0.46,0.12,cab,Math.cos(a)*r2,s2,Math.sin(a)*r2,'p',0,-a,0); }
+  mixDrumParts(D,cab,dc);
   spin.add(D.build());
   /* canoa: articulación con giro (yaw) para plegarla al costado derecho o apuntarla hacia atrás */
   var chY=jt(g,MX_CHX,MX_CHY,MX_CHZ); chY.rotation.y=PI;
@@ -4160,7 +4785,7 @@ function opMixer(m,o){
 
 /* ---------- plan de tiros del Jumbo (minijuego) ---------- */
 var JP_PAT=[[-0.7,0.4],[0,0.4],[0.7,0.4],[-0.92,1.7],[0.92,1.7],[-0.16,2.0],[0.16,2.0],[-0.75,3.4],[0,3.95],[0.75,3.4]];
-var JP_TOL=0.5, JP_DMIN=4.5, JP_DMAX=11.5;
+var JP_TOL=0.5, JP_DMIN=4.5, JP_DMAX=10.9;
 var jpAcc=0, jpCv=null, jpCx=null, jpLast=0, jpZoom=false, jpManT=0, jpLock=false, jpLockT=0;
 function jpSetZoom(z){ jpZoom=z; if(jpCv){ jpCv.classList.toggle('z',z); } document.body.classList.toggle('jpz',z); jpLast=0; }
 function jpToggleMan(){ jpManT=performance.now()+4000; jpSetZoom(!jpZoom); }   /* v48: toque / tecla manual manda sobre el zoom automático 4 s */
@@ -4171,6 +4796,7 @@ function jpClear(m){
 }
 function jpInFront(x,z){ var B=lv.fbays, i; if(!B) return true; for(i=0;i<B.length;i++) if(x>=B[i][0]-0.5&&x<=B[i][1]+0.5&&z>=B[i][2]-0.5&&z<=B[i][3]+0.5) return true; return false; }
 function jpMake(m){
+  if(cy&&(cy.st==='scale'||cy.st==='survey')) return {err:'wedge'};
   if(lv.x9&&!jpInFront(veh.x,veh.z)) return {err:'route'};
   var s=Math.sin(veh.h), c=Math.cos(veh.h), ox=veh.x, oz=veh.z, k, d=-1;
   for(k=2;k<=24;k+=0.25) if(!pointOpen(ox+s*k,oz+c*k)){ d=k; break; }
@@ -4292,7 +4918,8 @@ function jpTick(m,dt,now){
       m.jlast=0.35; var r=jpMake(m);
       if(r.plan){ m.plan=r.plan; P=m.plan; camCab=true; toast('Diagrama de tiros: '+P.nd+'/'+P.pts.length+' · cámara de cabina','ok'); }
       else if(m.st.estab){
-        if(r.err==='route') toastRate('Galería con tránsito: el diagrama de tiros solo se activa dentro de un frente de avance (bahía de perforación)','jfar',5,'bad');
+        if(r.err==='wedge') toastRate('Primero hay que acuñar el frente con la retroexcavadora y esperar el marcado de Topografía','jfar',5,'bad');
+        else if(r.err==='route') toastRate('Galería con tránsito: el diagrama de tiros solo se activa dentro de un frente de avance (bahía de perforación)','jfar',5,'bad');
         else if(r.err==='far') toastRate('Acércate al frente: está a '+r.d.toFixed(0)+' m (máx. '+JP_DMAX+' m)','jfar',4);
         else if(r.err==='close') toastRate('Retrocede: el frente está a '+r.d.toFixed(1)+' m (mín. '+JP_DMIN+' m)','jfar',4);
         else if(r.err==='none') toastRate('Sin frente de roca adelante: enfrenta la pared del frente','jfar',4);
@@ -4307,20 +4934,13 @@ function jpTick(m,dt,now){
   } else { m.aim=null; jpCv.hidden=true; document.body.classList.remove('jp','rb'); if(jpZoom) jpSetZoom(false); }
 }
 function opJumbo(m,o){
-  var b=o.body||0xe8751a, P=new Parts();
-  P.box(2.9,1.1,6.4,b,0,1.2,-2.3);
-  P.box(1.5,1.4,1.7,0x2b2e33,0.7,2.4,-0.9); P.box(1.7,0.12,1.9,b,0.7,3.15,-0.9);
-  P.box(1.3,0.9,2.0,b,-0.5,2.2,-3.4);
-  P.box(0.8,0.8,0.8,CH,-0.85,2.0,1.3); P.box(0.8,0.8,0.8,CH,0.85,2.0,1.3);
-  wheels(P,[[-1.27,0.3],[1.27,0.3],[-1.27,-3.8],[1.27,-3.8]],0.85,0.62);
-  P.box(0.5,0.2,0.06,0xfff4d0,-0.9,1.5,0.97,'b'); P.box(0.5,0.2,0.06,0xfff4d0,0.9,1.5,0.97,'b');
-  P.box(0.4,0.16,0.06,0xd01818,0,1.6,-5.52,'b');
-  P.cyl(0.14,0.2,AMB_,0.7,3.3,-0.9,0,0,'b');
+  var b=EPY, P=new Parts();
+  jumboBody(P,b);
   var g=P.build(); m.g=g;
   function mkBoom(bx){
     var base=jt(g,bx,2.2,1.3), yawG=jt(base,0,0,0), pitchG=jt(yawG,0,0,0);
-    var B=new Parts(); B.box(0.34,0.36,3.2,CH,0,0,1.6); B.box(0.24,0.24,2.8,b,0,0.28,1.7); pitchG.add(B.build());
-    var feed=jt(pitchG,0,0,3.2), F=new Parts(); F.box(0.26,0.3,3.4,0x4a4d52,0,0,1.7); F.box(0.5,0.12,3.4,CYL,0,0.22,1.7); F.box(0.4,0.4,0.25,CGR,0,0,3.4); feed.add(F.build());
+    var B=new Parts(); jbBoomParts(B,b); pitchG.add(B.build());   /* v51: brazo 20 % más corto (3.2→2.56 m) */
+    var feed=jt(pitchG,0,0,2.56), F=new Parts(); jbFeedParts(F); feed.add(F.build());
     var car2=jt(feed,0,0,0.25), C2=new Parts(); C2.box(0.5,0.5,0.7,0x2b2e33,0,0,0); C2.box(0.3,0.2,0.4,CYL,0,0.32,0); car2.add(C2.build());
     var steel=jt(car2,0,0,0.35), S2=new Parts(); S2.cyl(0.045,3.0,0xa6acb2,0,0,1.5,PI/2,0); S2.box(0.02,0.16,3.0,0x6e7378,0,0,1.5); S2.box(0.16,0.02,3.0,0x6e7378,0,0,1.5); S2.cyl(0.085,0.14,0xd8b24a,0,0,3.0,PI/2,0); steel.add(S2.build());
     var tip=jt(steel,0,0,3.1);
@@ -4527,22 +5147,13 @@ function rbTick(m,dt,now){
   if(now-jpLast>90){ jpLast=now; jpCv.hidden=false; document.body.classList.add('jp','rb'); rbDraw(m); }
 }
 function opRobo(m,o){
-  var b=o.body||0xdfe3e6, P=new Parts();
-  P.box(2.9,1.1,6.4,b,0,1.2,-2.3);
-  P.box(1.5,1.4,1.7,0x2b2e33,0.8,2.4,-0.9); P.box(1.7,0.12,1.9,b,0.8,3.15,-0.9);
-  P.box(1.0,0.9,1.5,0x1d5fa8,-0.75,2.15,-1.2);
-  P.box(2.2,0.9,1.5,0x6b7077,0,2.1,-4.6); P.box(2.4,0.12,1.7,CH,0,2.62,-4.6); P.box(1.4,0.5,0.9,0x40454a,0,2.85,-4.6);
-  P.box(2.9,0.18,0.5,0x1d5fa8,0,1.75,-5.4);
-  P.box(0.8,0.8,0.8,CH,-0.85,2.0,1.3); P.box(0.8,0.8,0.8,CH,0.85,2.0,1.3);
-  wheels(P,[[-1.27,0.3],[1.27,0.3],[-1.27,-3.8],[1.27,-3.8]],0.85,0.62);
-  P.box(0.5,0.2,0.06,0xfff4d0,-0.9,1.5,0.97,'b'); P.box(0.5,0.2,0.06,0xfff4d0,0.9,1.5,0.97,'b');
-  P.box(0.4,0.16,0.06,0xd01818,0,1.6,-5.52,'b');
-  P.cyl(0.14,0.2,AMB_,0.8,3.3,-0.9,0,0,'b');
+  var b=NOR, P=new Parts();
+  roboBody(P,b);
   var g=P.build(); m.g=g;
   var base=jt(g,-0.55,2.4,1.5), yawG=jt(base,0,0,0), pitchG=jt(yawG,0,0,0), B=new Parts();
-  B.box(0.36,0.4,3.2,0xe6e6e0,0,0,1.6); B.box(0.26,0.28,2.4,0xc9ccd0,0,0,4.0); B.box(0.1,0.1,5.0,0x15171a,0,0.26,2.6); B.box(0.5,0.5,0.5,CH,0,0,0.1);
+  roboBoomParts(B);
   pitchG.add(B.build());
-  var tip=jt(pitchG,0,0,RB_BOOM), T=new Parts(); T.box(0.3,0.3,0.55,0xe0661a,0,0,0); T.box(0.14,0.14,0.3,0x2b2e33,0,0,0.36); tip.add(T.build());
+  var tip=jt(pitchG,0,0,RB_BOOM), T=new Parts(); roboTipParts(T); tip.add(T.build());
   var legs=[-1,1].map(function(sx){ var lg=jt(g,sx*1.7,1.05,-1.0), LP=new Parts(); LP.box(0.3,1.0,0.3,CGR,0,-0.5,0); lg.add(LP.build()); var ft=jt(lg,0,-1.0,0), FP=new Parts(); FP.box(0.7,0.1,0.7,0x555555,0,-0.05,0); ft.add(FP.build()); return lg; });
   m.rbBase=base; m.rbTip=tip; m.yaw=0; m.pit=0.2; m.ext=0.35; m.plan=null; m.aim=null; m.spr=false;
   m.upd=function(dt,now){
@@ -4557,27 +5168,19 @@ function opRobo(m,o){
 OPX.robo=opRobo;
 function opBackhoe(m,o){
   var b=o.body||0xf2b300, P=new Parts();
-  P.box(2.0,1.0,3.2,b,0,1.3,0.2);
-  P.box(1.7,1.3,1.5,GL,0,2.45,0.2); P.box(1.9,0.12,1.9,b,0,3.15,0.2);
-  P.box(1.5,0.9,1.4,b,0,1.35,2.5);
-  P.box(0.7,0.6,0.6,CH,0,1.0,-4.0);
-  P.box(0.25,1.0,0.25,CH,1.2,0.6,-2.2); P.box(0.25,1.0,0.25,CH,-1.2,0.6,-2.2);
-  wheels(P,[[-1.15,-0.9],[1.15,-0.9]],0.8,0.55); wheels(P,[[-1.15,2.4],[1.15,2.4]],0.55,0.45);
-  P.box(0.4,0.15,0.06,0xfff4d0,0.5,1.4,3.2,'b'); P.box(0.4,0.15,0.06,0xfff4d0,-0.5,1.4,3.2,'b');
-  P.cyl(0.14,0.2,AMB_,0.6,3.3,0.2,0,0,'b');
+  bhBody(P,b);
   var g=P.build(); m.g=g;
-  var swing=jt(g,0,1.55,-3.95), boomG=jt(swing,0,0,0), BP=new Parts();
-  BP.box(0.4,0.45,3.0,b,0,0,-1.5); BP.box(0.28,0.28,2.7,CH,0,0.25,-1.5); boomG.add(BP.build());
-  var stick=jt(boomG,0,0,-3.0), SP=new Parts(); SP.box(0.3,0.3,2.4,b,0,0,-1.2); SP.box(0.2,0.2,2.2,0x8a8f95,0,0.2,-1.2); stick.add(SP.build());
+  var swing=jt(g,0,1.55,-1.15), boomG=jt(swing,0,0,0), BP=new Parts();
+  bhBoomP(BP,b); boomG.add(BP.build());
+  var stick=jt(boomG,0,0,-3.0), SP=new Parts(); bhStickP(SP,b); stick.add(SP.build());
   var bucket=jt(stick,0,0,-2.4), KP=new Parts();
-  KP.box(0.9,0.1,0.9,CH,0,-0.35,-0.45); KP.box(0.9,0.7,0.1,CH,0,0,0); KP.box(0.08,0.6,0.8,CH,0.45,-0.1,-0.4); KP.box(0.08,0.6,0.8,CH,-0.45,-0.1,-0.4);
-  [-0.3,0,0.3].forEach(function(x){ KP.box(0.1,0.1,0.22,0xd8b24a,x,-0.38,-0.95); });
-  bucket.add(KP.build());
+  bhBucketP(KP); bucket.add(KP.build());
   var lip=jt(bucket,0,-0.38,-0.95);
   var muck=new THREE.Mesh(new THREE.SphereGeometry(0.42,8,6),M(0x5a5248)); muck.position.set(0,-0.18,-0.42); muck.visible=false; bucket.add(muck);
-  var ld=jt(g,0,1.0,2.1), LP=new Parts(); LP.box(0.2,0.2,2.2,b,0.85,0,1.1); LP.box(0.2,0.2,2.2,b,-0.85,0,1.1); ld.add(LP.build());
-  var fb=jt(ld,0,0,2.2), FB=new Parts(); FB.box(2.9,0.7,0.5,CH,0,-0.1,0.2); FB.box(2.9,0.1,0.5,0xaaaaaa,0,-0.45,0.4); fb.add(FB.build());
+  var ld=jt(g,0,1.0,2.1), LP=new Parts(); bhLoaderArms(LP,b); ld.add(LP.build());
+  var fb=jt(ld,0,0,2.2), FB=new Parts(); bhLoaderBucket(FB); fb.add(FB.build());
   m.sw=0; m.bm=0.5; m.sk=-1.4; m.bk=-0.3; m.ld=0; m.fill=0; m.full=false;
+  m.lipPos=function(){ var w=wpos(lip); return [w.x,w.y,w.z]; };
   m.upd=function(dt,now){
     var on=m.on;
     if(on){
@@ -4588,8 +5191,11 @@ function opBackhoe(m,o){
       if(INP.ldU) m.ld+=0.7*dt; if(INP.ldD) m.ld-=0.7*dt;
     }
     m.sw=clampf(m.sw,-1.25,1.25); m.bm=clampf(m.bm,-0.4,1.0); m.sk=clampf(m.sk,-2.2,-0.3); m.bk=clampf(m.bk,-1.3,0.9); m.ld=clampf(m.ld,-0.15,0.95);
-    swing.rotation.y=m.sw; boomG.rotation.x=m.bm; stick.rotation.x=m.sk; bucket.rotation.x=m.bk; ld.rotation.x=-m.ld; fb.rotation.x=m.ld*0.8;
+    var mvq=(m.on&&Math.abs(veh.v)>0.6)?1:0; m.tb=(m.tb||0)+(mvq-(m.tb||0))*Math.min(1,dt*(mvq?2.2:1.4)); var tq=m.tb*m.tb*(3-2*m.tb);
+    if(on&&m.tb>0.5&&(INP.sL||INP.sR||INP.bmU||INP.bmD||INP.skI||INP.skO||INP.buC||INP.buO)) toastRate('Detén la retro para operar el brazo','bhm',2.5);
+    swing.rotation.y=m.sw*(1-tq); boomG.rotation.x=m.bm+(1.38-m.bm)*tq; stick.rotation.x=m.sk+(-3.0-m.sk)*tq; stick.position.y=0.5*tq; bucket.rotation.x=m.bk+(-0.9-m.bk)*tq;   /* v53: posición de transporte */ ld.rotation.x=-m.ld; fb.rotation.x=m.ld*0.8;
     var w=wpos(lip), gy=groundY(w.x,w.z);
+    if(on&&cy&&cy.st==='scale') cyScaleBh(m,w,dt);
     if(on&&pile&&INP.buC&&w.y<gy+0.3&&Math.hypot(w.x-pile.x,w.z-pile.z)<pile.R+1.0&&m.fill<1){
       m.fill=Math.min(1,m.fill+dt*0.55); dust(w.x,w.y+0.1,w.z,1);
       if(m.fill>=1){ m.full=true; toast('Cuchara cargada: levántala y descarga','ok'); }
@@ -4604,20 +5210,16 @@ function opBackhoe(m,o){
   m.reset=function(){ m.st={}; m.sw=0; m.bm=0.5; m.sk=-1.4; m.bk=-0.3; m.ld=0; m.fill=0; m.full=false; };
 }
 function opLHD(m,o){
-  var Y=0xf2b300, body=jt(m.g=new THREE.Group(),0,0,-0.7); m.g.rotation.order='YXZ';
+  var Y=EPY, body=jt(m.g=new THREE.Group(),0,0,-0.7); m.g.rotation.order='YXZ';
   var R=new Parts();
-  R.box(2.7,1.5,4.2,Y,0,1.35,-2.1); R.box(1.3,1.1,1.6,0x2b2e33,0,2.45,-1.8); R.box(1.5,0.12,1.9,Y,0,3.05,-1.8);
-  R.box(2.72,0.2,0.2,0x15130f,0,1.2,-4.25); R.box(0.4,0.18,0.08,0xd01818,0.9,1.9,-4.22,'b'); R.box(0.4,0.18,0.08,0xd01818,-0.9,1.9,-4.22,'b');
-  R.cyl(0.24,0.3,AMB_,0,3.3,-1.0,0,0,'b');
-  wheels(R,[[-1.5,-2.2],[1.5,-2.2]],0.88,0.74);
+  lhdRear(R,Y); wheels(R,[[-1.5,-2.2],[1.5,-2.2]],0.88,0.74,EPY);
   var RB=R.build(); body.add(RB);
   var front=jt(body,0,0,0), F=new Parts();
-  F.box(2.5,1.1,3.0,Y,0,1.0,1.5); F.box(0.4,0.18,0.08,0xfff4d0,0.9,1.6,3.0,'b'); F.box(0.4,0.18,0.08,0xfff4d0,-0.9,1.6,3.0,'b');
-  wheels(F,[[-1.5,2.0],[1.5,2.0]],0.88,0.74);
+  lhdFront(F,Y); wheels(F,[[-1.5,2.0],[1.5,2.0]],0.88,0.74,EPY);
   var FBg=F.build(); front.add(FBg);
-  var boom=jt(front,0,1.15,1.2), AP=new Parts(); AP.box(0.28,0.5,3.0,CGR,1.0,0,1.5); AP.box(0.28,0.5,3.0,CGR,-1.0,0,1.5); boom.add(AP.build());
+  var boom=jt(front,0,1.15,1.2), AP=new Parts(); lhdArms(AP,Y); boom.add(AP.build());
   var bucket=jt(boom,0,0,3.0), KP=new Parts();
-  KP.box(2.9,0.12,1.4,CGR,0,-0.4,0.6); KP.box(2.9,0.9,0.12,CGR,0,0.05,-0.05); KP.box(0.12,0.8,1.4,CGR,1.4,-0.05,0.6); KP.box(0.12,0.8,1.4,CGR,-1.4,-0.05,0.6); KP.box(2.9,0.1,0.25,0xd8b24a,0,-0.42,1.3);
+  lhdBucket(KP,Y);
   bucket.add(KP.build());
   var lip=jt(bucket,0,-0.4,1.35);
   var muck=new THREE.Mesh(new THREE.SphereGeometry(0.9,10,6,0,PI*2,0,PI/2),M(0x5a5248)); muck.position.set(0,-0.3,0.6); muck.scale.set(1.4,1,0.8); muck.visible=false; bucket.add(muck);
@@ -4857,7 +5459,7 @@ function opsObjective(){
   if(here){
     var m=cur;
     if(lv.x9){ var xo=xObj(T,m); if(xo) return xo; }
-    if(T.id==='holes') return m.plan?'Jumbo: cruz sobre un anillo rojo y mantén Perforar ('+n+'/'+T.n+' · diagrama '+m.plan.nd+'/'+m.plan.pts.length+')':'Jumbo: enfrenta un frente de roca a 5–11 m, detente y baja estabilizadores ('+n+'/'+T.n+')';
+    if(T.id==='holes') return m.plan?'Jumbo: cruz sobre un anillo rojo y mantén Perforar ('+n+'/'+T.n+' · diagrama '+m.plan.nd+'/'+m.plan.pts.length+')':'Jumbo: enfrenta un frente de roca a 5–10 m, detente y baja estabilizadores ('+n+'/'+T.n+')';
     if(T.id==='rob'){ var pc=Math.round(Math.min(1,opsDone.rob)*100); return m.plan?(m.plan.done?'Robo-shot: frente cubierto ('+pc+' %)':'Robo-shot: palanca en círculos + Disparar sobre la malla, sin quedarte quieto ('+pc+' %)'):'Robo-shot: enfrenta un frente de roca a 6,5–11,5 m, detente y baja estabilizadores ('+pc+' %)'; }
     if(T.id==='dig') return m.fill>=0.99?'Retroexcavadora: levanta la cuchara y ábrela para descargar ('+n+'/'+T.n+')':'Retroexcavadora: baja el brazo al acopio y cierra la cuchara ('+n+'/'+T.n+')';
     if(T.id==='lhd') return m.fill>=0.99?'LHD: sube el balde y descarga ('+n+'/'+T.n+')':'LHD: avanza al acopio con el balde bajo y mantén Cargar ('+n+'/'+T.n+')';
@@ -4869,6 +5471,7 @@ function opsObjective(){
 }
 function opsNav(){
   var rn=radioNav(); if(rn) return rn;
+  if(lv.x9&&cy&&cy.st==='scale'&&cy.sc){ if(cy.backhoe&&!(mode==='drive'&&cur===cy.backhoe)) return [cy.backhoe.x,cy.backhoe.z]; if(mode==='drive'&&cur===cy.backhoe) return cy.sc.carry>0?[cy.sc.dep.x,cy.sc.dep.z]:[cy.F[0],cy.F[1]]; }
   var T=opsNext(); if(!T) return null;
   if(T.id==='niv') return xFloorNav();
   if((T.id==='stm'||T.id==='blt')&&lv.x9){ var cn=cyNav(T); if(cn) return cn; }
@@ -5693,60 +6296,6 @@ function xHeadTick(){
 }
 
 /* ---------- modelos de camiones (sirven para los equipos operables y para el tráfico) ---------- */
-function xTruckBase(P,len,cab){
-  var f=len/2;
-  P.box(2.2,0.4,len,DK,0,0.85,0);
-  P.box(2.4,1.8,1.9,cab,0,1.95,f-1.1);
-  P.box(2.2,0.75,0.06,GL,0,2.25,f-0.13); P.box(2.44,0.7,1.1,GL,0,2.25,f-1.4);
-  P.box(2.5,0.3,0.4,DK,0,0.6,f); P.box(2.5,0.3,0.4,DK,0,0.6,-f);
-  P.box(0.4,0.18,0.06,0xfff4d0,0.85,0.95,f+0.05,'b'); P.box(0.4,0.18,0.06,0xfff4d0,-0.85,0.95,f+0.05,'b');
-  P.box(0.4,0.16,0.06,0xd01818,0.9,0.95,-f-0.02,'b'); P.box(0.4,0.16,0.06,0xd01818,-0.9,0.95,-f-0.02,'b');
-}
-function mkAljibe(P,o){
-  xTruckBase(P,9.0,0xf0f0ea);
-  P.cyl(1.08,5.8,0x2f74b5,0,2.2,-1.1,PI/2,0,'p');
-  [-3.5,-1.1,1.3].forEach(function(z){ P.cyl(1.12,0.18,0x1f4f80,0,2.2,z,PI/2,0,'p'); });
-  P.box(0.9,0.2,0.9,CH,0,3.3,-1.1);
-  P.box(2.3,0.12,0.14,CH,0,0.72,-4.6); P.box(0.8,0.5,0.4,0x3a78b8,1.0,1.2,-4.45); P.box(0.8,0.5,0.4,0x3a78b8,-1.0,1.2,-4.45);
-  wheels(P,[[-1.2,3.0],[1.2,3.0],[-1.2,-2.4],[1.2,-2.4],[-1.2,-3.7],[1.2,-3.7]],0.6,0.45);
-  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.1,3.4,0,0,'b');
-}
-function mkPetro(P,o){
-  xTruckBase(P,9.4,0xb8322a);
-  P.cyl(1.1,6.0,0xd6d9dc,0,2.25,-1.25,PI/2,0,'p');
-  [-3.6,-1.25,1.1].forEach(function(z){ P.cyl(1.14,0.2,0xc0392b,0,2.25,z,PI/2,0,'p'); });
-  P.box(0.9,0.2,0.9,CH,0,3.4,-1.25);
-  P.box(0.7,0.7,0.5,0x333333,1.28,1.45,-3.7); P.cyl(0.3,0.5,0xf2b300,1.28,1.45,-3.7,0,PI/2,'p');
-  P.box(0.05,0.7,0.7,0xf2b300,1.14,2.3,-1.25,'b',0,0,PI/4); P.box(0.05,0.7,0.7,0xf2b300,-1.14,2.3,-1.25,'b',0,0,PI/4);
-  wheels(P,[[-1.2,3.2],[1.2,3.2],[-1.2,-2.5],[1.2,-2.5],[-1.2,-3.8],[1.2,-3.8]],0.6,0.45);
-  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.1,3.6,0,0,'b');
-}
-function mkExpl(P,o){
-  mkPickup(P,{stripe:0xf0e6d8,nobeacon:o.nobeacon});
-  P.box(1.7,0.8,1.6,0xe0661a,0,1.52,-1.55);
-  if(!o.nolid) P.box(1.74,0.1,1.64,0x333333,0,1.97,-1.55);
-  P.box(0.05,0.5,0.5,0xd01818,0.87,1.55,-1.55,'b',0,0,PI/4); P.box(0.05,0.5,0.5,0xd01818,-0.87,1.55,-1.55,'b',0,0,PI/4);
-  P.box(1.2,0.3,0.05,0xf4f0e6,0,1.55,-2.36,'b');
-}
-function mkUBT(P,o){
-  xTruckBase(P,10.2,0xf3f3ef);
-  P.box(2.5,1.3,5.8,0xe9e9e4,0,2.0,-1.5);
-  P.cyl(0.78,1.7,0xe0661a,0,3.5,0.6,0,0,'p'); P.cyl(0.78,1.7,0xe0661a,0,3.5,-2.0,0,0,'p');
-  P.box(1.8,0.9,1.3,0xc9c9c4,0,3.25,-4.0); P.box(2.5,0.12,1.3,CH,0,1.28,-4.55);
-  P.box(0.05,0.8,0.8,0xd01818,1.27,2.1,-1.5,'b',0,0,PI/4); P.box(0.05,0.8,0.8,0xd01818,-1.27,2.1,-1.5,'b',0,0,PI/4);
-  P.box(0.05,0.3,2.6,0x1d5fa8,1.27,1.6,-1.5,'b'); P.box(0.05,0.3,2.6,0x1d5fa8,-1.27,1.6,-1.5,'b');
-  wheels(P,[[-1.2,3.5],[1.2,3.5],[-1.2,-2.6],[1.2,-2.6],[-1.2,-3.9],[1.2,-3.9]],0.62,0.46);
-  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.1,3.9,0,0,'b');
-}
-function mkPluma(P,o){
-  xTruckBase(P,9.8,0xf2b300);
-  P.box(2.4,0.2,5.2,CH,0,1.15,-1.5);
-  [-1,1].forEach(function(sx){ P.box(0.08,0.5,5.2,0x8a8f95,sx*1.16,1.5,-1.5); });
-  P.box(1.1,1.3,1.1,0xf2b300,0,1.9,-0.5); P.box(0.8,0.5,0.8,CH,0,2.7,-0.5);
-  if(!o.nofold){ P.box(0.5,0.5,5.0,0xf2b300,0,2.9,-3.0); P.box(0.38,0.4,3.0,0xe6e6e0,0,2.9,-6.0); }
-  wheels(P,[[-1.2,3.4],[1.2,3.4],[-1.2,-2.3],[1.2,-2.3],[-1.2,-3.6],[1.2,-3.6]],0.6,0.45);
-  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.1,3.7,0,0,'b');
-}
 VX.aljibe=mkAljibe; VX.petro=mkPetro; VX.expl=mkExpl; VX.ubt=mkUBT; VX.pluma=mkPluma; VX.camion=mkCamion;
 DIM.aljibe=[1.3,4.6]; DIM.petro=[1.3,4.8]; DIM.expl=[1.0,2.45]; DIM.ubt=[1.35,5.2]; DIM.pluma=[1.3,4.9]; DIM.camion=[1.4,4.6];
 
@@ -5843,7 +6392,7 @@ function whoText(){
 /* ---------- equipos operables nuevos ---------- */
 function opAljibe(m,o){
   var P=new Parts(); mkAljibe(P,{nobeacon:true}); m.g=P.build();
-  var bcn=xBeacon(m,0,3.1,3.4,'a'); m.wat0=0.8; m.water=m.wat0;
+  var bcn=xBeacon(m,0,3.2,3.4,'a'); m.wat0=0.8; m.water=m.wat0;
   m.upd=function(dt,now){
     bcn(now);
     if(!m.on) return;
@@ -5865,7 +6414,7 @@ function opAljibe(m,o){
 }
 function opPetro(m,o){
   var P=new Parts(); mkPetro(P,{nobeacon:true}); m.g=P.build();
-  var bcn=xBeacon(m,0,3.1,3.6,'a');
+  var bcn=xBeacon(m,0,3.2,3.6,'a');
   m.upd=function(dt,now){
     bcn(now);
     if(!m.on||!INP.pump) return;
@@ -5885,9 +6434,12 @@ function opPetro(m,o){
 }
 function opExpl(m,o){
   var P=new Parts(); mkExpl(P,{nobeacon:true,nolid:true}); var g=P.build(); m.g=g;
-  var lid=jt(g,0,1.97,-0.75), LP=new Parts(); LP.box(1.74,0.1,1.64,0x333333,0,0,-0.82); lid.add(LP.build());
-  var bcn=xBeacon(m,0,2.02,0.3,'rb');
-  var yawG=jt(g,0,1.95,-2.35), pitchG=jt(yawG,0,0,0), B=new Parts();
+  var lid=jt(g,0,2.5,-0.5), LP=new Parts(); LP.box(1.84,0.1,1.9,0x333333,0,0,-0.95); lid.add(LP.build());
+  [-1,1].forEach(function(sx){ var sp=signPlane('EXPLOSIVOS',0.95,0.28,0xe0661a,0x151515); sp.position.set(sx*0.975,1.78,-1.35); sp.rotation.y=sx*PI/2; g.add(sp);
+    var fg=flagPlane(0.42,0.3); fg.position.set(sx*0.88,3.3,-0.2); fg.rotation.y=PI/2; g.add(fg); var fg2=flagPlane(0.4,0.28); fg2.position.set(sx*0.88,3.3,-2.3); fg2.rotation.y=PI/2; g.add(fg2); });
+  var spR=signPlane('EXPLOSIVOS',0.95,0.28,0xe0661a,0x151515); spR.position.set(0,1.75,-2.415); spR.rotation.y=PI; g.add(spR);
+  var bcn=xBeacon(m,0,2.15,0.7,'rb');
+  var yawG=jt(g,0,2.2,-2.45), pitchG=jt(yawG,0,0,0), B=new Parts();
   B.box(0.18,0.18,5.0,0xdedede,0,0,-2.5); B.box(0.08,0.08,4.8,0x222222,0,0.14,-2.5); B.box(0.34,0.34,0.34,CH,0,0,-0.1); pitchG.add(B.build());
   var tip=jt(pitchG,0,0,-5.1), TP=new Parts(); TP.box(0.16,0.16,0.4,0xe0661a,0,-0.06,-0.15); tip.add(TP.build());
   m.yaw=0; m.pit=0.3; m.chT=0; m.tipPos=function(){ var w=wpos(tip); return [w.x,w.y,w.z]; };
@@ -5919,7 +6471,7 @@ function opUBT(m,o){
   var yawG=jt(g,0,3.2,-4.85), pitchG=jt(yawG,0,0,0), B=new Parts();
   B.box(0.34,0.34,6.2,0xdedede,0,0,-3.1); B.box(0.12,0.12,6.0,0x222222,0,0.24,-3.1); pitchG.add(B.build());
   var tip=jt(pitchG,0,0,-6.3), TP=new Parts(); TP.box(0.2,0.2,0.45,0xe9d95a,0,-0.06,-0.15); tip.add(TP.build());
-  var bcn=xBeacon(m,0,3.1,3.9,'a');
+  var bcn=xBeacon(m,0,3.2,3.9,'a');
   m.sup=1; m.sup0=1; m.yaw=0; m.pit=0.3; m.chT=0; m.tipPos=function(){ var w=wpos(tip); return [w.x,w.y,w.z]; };
   m.upd=function(dt,now){
     bcn(now);
@@ -5944,12 +6496,12 @@ function opUBT(m,o){
 function opPluma(m,o){
   var P=new Parts(); mkPluma(P,{nobeacon:true,nofold:true}); var g=P.build(); m.g=g;
   var sw=jt(g,0,2.7,-0.5), boomG=jt(sw,0,0,0), BP=new Parts();
-  BP.box(0.55,0.6,4.4,0xf2b300,0,0,-2.2); BP.box(0.2,0.2,2.6,0x8a8f95,0,-0.42,-1.6); boomG.add(BP.build());
+  BP.box(0.55,0.6,4.4,EPD,0,0,-2.2); BP.box(0.57,0.12,0.6,0xf2c200,0,0.2,-1.0); BP.box(0.57,0.12,0.6,0xf2c200,0,0.2,-3.4); BP.box(0.2,0.2,2.6,0x8a8f95,0,-0.42,-1.6); boomG.add(BP.build());
   var tel=jt(boomG,0,0,-1.5), TP=new Parts(); TP.box(0.4,0.44,4.4,0xe6e6e0,0,0,-2.2); tel.add(TP.build());
   var cabG=jt(tel,0,-0.25,-4.4), cabS=jt(cabG,0,0,0), hook=jt(cabG,0,-2,0);
   var cm=new THREE.Mesh(new THREE.BoxGeometry(0.05,1,0.05),M(0x222222)); cm.position.y=-0.5; cabS.add(cm);
   var HP=new Parts(); HP.box(0.32,0.28,0.32,0xf2b300,0,-0.1,0); HP.box(0.1,0.3,0.1,0x222222,0,-0.34,0); hook.add(HP.build());
-  var bcn=xBeacon(m,0,3.1,3.7,'a');
+  var bcn=xBeacon(m,0,3.2,3.7,'a');
   m.sw=0; m.bm=0.1; m.ext=0; m.cl=2.0; m.carry=false; m.hookPos=function(){ var w=wpos(hook); return [w.x,w.y,w.z]; };
   m.upd=function(dt,now){
     bcn(now);
@@ -5997,7 +6549,9 @@ function cyIdx(){
   for(i=0;i<holeList.length;i++) if(Math.hypot(holeList[i][0]-a[0],holeList[i][2]-a[2])<CY_POOL) r.push(i);
   return r;
 }
-function cyClear(){
+function cyClear(keepSv){
+  if(cy&&cy.sc&&cy.sc.g&&cy.sc.g.parent) cy.sc.g.parent.remove(cy.sc.g);
+  svTmpClear(); if(!keepSv) svClear();
   cyAux.slice().forEach(function(m){ if(!(cur===m&&mode==='drive')) cyRemoveM(m); });
   cy=null; cyShake=0; cyFlash=0; cyGA=0;
   if(cyMk&&cyMk.parent) cyMk.parent.remove(cyMk); cyMk=null;
@@ -6021,6 +6575,7 @@ function cyMarks(){
   }
   if(cy.st==='tie') cy.tp.forEach(function(q){ if(!q.done) cyRing(g,q.x,q.z,0.8,1.2,0x35d0ff,0.9,H*0.7); });
   if(cy.st==='blast'&&cy.lineOk===false&&cy.lp) cyRing(g,cy.lp[0],cy.lp[1],0.9,1.4,0x35d0ff,0.95,H);
+  if(cy.st==='scale'&&cy.sc&&cy.sc.dep) cyRing(g,cy.sc.dep.x,cy.sc.dep.z,cy.sc.dep.R-0.25,cy.sc.dep.R+0.1,0x3fd07a,0.95,H*0.6);
   if(cy.st==='muck'){
     if(cy.pq) cyRing(g,cy.pq.x,cy.pq.z,cy.pq.R+0.4,cy.pq.R+1.1,0xffb300,0.95,H);
     cyRing(g,cy.pile.x,cy.pile.z,cy.pile.R+8.6,cy.pile.R+9.0,0x35d0ff,0.55,0);
@@ -6105,7 +6660,7 @@ function cyBoom(){
   for(i=0;i<70;i++){ var sp=4+Math.random()*12; fxA.emit(F[0]+rnd(1.4),y+Math.random()*2.4,F[1]+rnd(1.4),-sx*sp+rnd(4),0.6+Math.random()*3.5,-sz*sp+rnd(4),0.45+Math.random()*0.5,1.2,5,1.0,0.55+Math.random()*0.25,0.12,0.95,0,2.5); }
   for(i=0;i<120;i++){ var sp2=5+Math.random()*18, g=0.28+Math.random()*0.18; fxN.emit(F[0]+rnd(1.2),y+rnd(1.6),F[1]+rnd(1.2),-sx*sp2+rnd(5),1+Math.random()*8,-sz*sp2+rnd(5),1.0+Math.random()*1.4,0.16,0.3,g,g*0.95,g*0.88,0.95,14,0.35); }
   for(i=0;i<110;i++){ var sp3=2+Math.random()*13; fxB.emit(F[0]+rnd(1.6),y+rnd(1.4),F[1]+rnd(1.6),-sx*sp3+rnd(2.5),rnd(0.8)+0.3,-sz*sp3+rnd(2.5),6+Math.random()*6,2.0,9,0.56,0.52,0.46,0.5,0,0.45); }
-  holeMeshes.forEach(function(h){ if(h.parent) h.parent.remove(h); }); holeMeshes=[]; holeList=[]; xHoleCh=[];
+  holeMeshes.forEach(function(h){ if(h.parent) h.parent.remove(h); }); holeMeshes=[]; holeList=[]; xHoleCh=[]; svClear();
   fleet.forEach(function(m){ if(m.type==='jumbo'&&m.plan) jpClear(m); });
   cy.gas=1; cy.smk=14; cy.rem=CY_SLACK; cy.hauled=0; cy.lost=0; opsDone.blt=1;
   var px=F[0]-sx*3.6, pz=F[1]-sz*3.6, k=3.6; while(k>1&&!pointOpen(px,pz)){ k-=0.4; px=F[0]-sx*k; pz=F[1]-sz*k; }
@@ -6140,7 +6695,7 @@ function cyPt(d,u){   /* punto a d m delante del frente (hacia fuera) y u m a un
 function cyRemoveM(m){
   var k=fleet.indexOf(m); if(k>=0) fleet.splice(k,1); k=solids.indexOf(m.solid); if(k>=0) solids.splice(k,1);
   if(m.g&&m.g.parent) m.g.parent.remove(m.g); k=cyAux.indexOf(m); if(k>=0) cyAux.splice(k,1);
-  if(cy){ if(cy.expl===m) cy.expl=null; if(cy.ubt===m) cy.ubt=null; }
+  if(cy){ if(cy.expl===m) cy.expl=null; if(cy.ubt===m) cy.ubt=null; if(cy.backhoe===m) cy.backhoe=null; }
 }
 function cyPlace(type,p){
   var m=makeMachine(type,{x:p.x,z:p.z,psi:p.psi}); m.fuel0=m.fuel=0.8; cyAux.push(m); cy[type]=m; return m;
@@ -6158,8 +6713,8 @@ function cyArrive(type){
       a=rdSpawnAI(type,{},path,s0,9); cy.arr[type]={a:a,path:path,wt:0}; cy.pp[type]=path; ok=true;
     }catch(e){ ok=false; }
   }
-  if(!ok){ cyPlace(type,{x:T[0],z:T[1],psi:cy.hd+PI}); toast(type==='expl'?'Camioneta de explosivos en el frente: súbete y carga los tiros':'UBT en el frente: súbete y carga la gelatina','ok'); }
-  else toast(type==='expl'?'La camioneta de explosivos viene en camino al frente':'La UBT viene en camino al frente','ok');
+  if(!ok){ cyPlace(type,{x:T[0],z:T[1],psi:cy.hd+PI}); toast(type==='expl'?'Camioneta de explosivos en el frente: súbete y carga los tiros':(type==='backhoe'?'La retroexcavadora está en el frente: súbete, retrocede a ~5 m de la pared y acuña':'UBT en el frente: súbete y carga la gelatina'),'ok'); }
+  else toast(type==='expl'?'La camioneta de explosivos viene en camino al frente':(type==='backhoe'?'La retroexcavadora viene en camino al frente':'La UBT viene en camino al frente'),'ok');
 }
 function cyLeave(type){
   var m=cy&&cy[type]; if(!m||(cur===m&&mode==='drive')) return;
@@ -6175,7 +6730,7 @@ function cyArrTick(dt){
     if(r.t>12&&rem>70&&Math.hypot(a.x-veh.x,a.z-veh.z)>55){ a.s=a.s+(rem-60)*0.8; a.v=3; placeAI(a,0,true); r.t=0; }   /* si el tráfico lo demora lejos de tu vista, se adelanta */
     if(a.s>=r.path.sEnd-0.8||(rem<40&&a.v<0.3&&(r.wt+=dt)>3)){
       pose={x:a.x,z:a.z,psi:cy.hd+PI}; rdKillAI(a); delete cy.arr[k]; cyPlace(k,pose);
-      toast(k==='expl'?'Llegó la camioneta de explosivos: súbete, abre la escotilla y carga los tiros':'Llegó la UBT: súbete y carga la gelatina con la manguera','ok');
+      toast(k==='expl'?'Llegó la camioneta de explosivos: súbete, abre la escotilla y carga los tiros':(k==='backhoe'?'Llegó la retroexcavadora: súbete, retrocede a ~5 m del frente y acuña las rocas que destellan':'Llegó la UBT: súbete y carga la gelatina con la manguera'),'ok');
     } else if(!(rem<40&&a.v<0.3)) r.wt=0;
   }
 }
@@ -6203,6 +6758,8 @@ function cyTieTick(dt){
 }
 function cyStepText(){
   if(!cy) return null;
+  if(cy.st==='scale') return cyScaleText();
+  if(cy.st==='survey') return 'Topografía: marcando los puntos de perforación del frente (mantén pulsado para acelerar)';
   if(cy.st==='exit') return 'Ciclo minero: baja de la UBT (botón BAJAR), se retirará sola';
   if(cy.st==='tie'){ var n=0; cy.tp.forEach(function(q){ if(q.done) n++; }); return 'Amarre ('+n+'/'+cy.tp.length+'): a pie, párate 2 s en cada anillo celeste del frente'; }
   if(cy.st==='blast'&&cy.lineOk===false){ var S=cyZone(); return S.z.length?'Tronadura: aborda y retira los equipos de la zona de '+CY_ZONE+' m del frente (quedan '+S.z.length+')':'Tronadura: vuelve a pie al anillo celeste del frente y mantente 2 s para conectar la línea de amarre'; }
@@ -6247,10 +6804,210 @@ function cyTick(dt,now){
     var have=cy.rem; fleet.forEach(function(m){ if(m.type==='camion') have+=m.u||0; if(m.type==='lhd') have+=m.cyf||0; });
     var need=CY_NEED-cy.hauled; if(have<need-1e-6) cy.rem+=need-have;
     if(cy.gas>0.25&&dpl<30) toastRate('Gases de tronadura: aléjate de la frente hasta que se ventile ('+Math.ceil(cy.gas*24)+' s)','cygz',6,'bad');
+  } else if(cy.st==='scale'){
+    cyScaleTick(dt);
+  } else if(cy.st==='survey'){
+    cySurveyTick(dt);
   } else if(cy.st==='done'){
-    cy.fT-=dt; if(cy.fT<=0){ cyClear(); rdJumboKick(); }
+    cy.fT-=dt; if(cy.fT<=0){ cyScaleStart(); }
   }
 }
+/* ============ v55: acuñado del frente con la retroexcavadora (minijuego) + topografía marca el diagrama de tiros ============ */
+var svMk=null, svTmp=null, svCamOn=false;
+function svClear(){ if(svMk&&svMk.parent) svMk.parent.remove(svMk); svMk=null; }
+function svTmpClear(){ if(svTmp&&svTmp.parent) svTmp.parent.remove(svTmp); svTmp=null; if(cy&&cy.backhoe&&cy.backhoe.g) cy.backhoe.g.visible=true; if(svCamOn){ dbgCam=null; svCamOn=false; } }
+function cyFaceGeo(){   /* ancho útil y centro lateral del frente (mismo método que el diagrama de tiros del jumbo) */
+  var F=cy.F, rx=-cy.cz, rz=cy.sx, bx=F[0]-cy.sx*0.6, bz=F[1]-cy.cz*0.6, a=0, b=0, k;
+  for(k=0.2;k<=7;k+=0.2){ if(pointOpen(bx+rx*k,bz+rz*k)) a=k; else break; }
+  for(k=0.2;k<=7;k+=0.2){ if(pointOpen(bx-rx*k,bz-rz*k)) b=k; else break; }
+  return {rx:rx,rz:rz,hw:Math.max(1.8,Math.min((a+b)/2,3.6)),lc:(a-b)/2,gy:groundY(F[0],F[1])};
+}
+function cyWallAt(G,u){   /* punto de la pared del frente a u m del eje */
+  var F=cy.F, k, dd=0;
+  for(k=-1.8;k<=1.6;k+=0.1) if(!pointOpen(F[0]+cy.sx*k+G.rx*u,F[1]+cy.cz*k+G.rz*u)){ dd=k; break; }
+  return [F[0]+cy.sx*(dd-0.05)+G.rx*u, F[1]+cy.cz*(dd-0.05)+G.rz*u];
+}
+function cyScaleStart(){
+  var G=cyFaceGeo(), g=new THREE.Group(), rocks=[], i, dep=null, R=1.5;
+  var uf=[-0.8,0.5,-0.25,0.85,0.05,-0.6], vv=[1.6,2.5,3.6,1.9,3.0,3.9];
+  var geo=new THREE.IcosahedronGeometry(1,0), hgeo=new THREE.SphereGeometry(1,10,8);
+  for(i=0;i<uf.length;i++){
+    var u=G.lc+uf[i]*(G.hw-0.7), w=cyWallAt(G,u), sz=0.5+0.1*(i%3), gr=new THREE.Group();
+    var rm=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:0x7d746a,flatShading:true,emissive:0x401400,specular:0x111111,shininess:4}));
+    rm.scale.set(sz*1.15,sz*0.85,sz); rm.rotation.set(i,i*2,i*0.5); gr.add(rm);
+    var hl=new THREE.Mesh(hgeo,new THREE.MeshBasicMaterial({color:0xffa020,transparent:true,opacity:0.3,depthWrite:false})); hl.scale.setScalar(sz*1.05); gr.add(hl);
+    var x=w[0]-cy.sx*0.3, z=w[1]-cy.cz*0.3, y=G.gy+vv[i]; gr.position.set(x,y,z); g.add(gr);
+    rocks.push({g:gr,rm:rm,hl:hl,x:x,y:y,z:z,sz:sz,st:0,prog:0,vx:0,vy:0,vz:0,ph:i*1.3,spin:0});
+  }
+  var cands=[[3.4,G.lc+G.hw*0.5],[3.4,G.lc-G.hw*0.5],[4.2,G.lc]];
+  for(i=0;i<cands.length&&!dep;i++){
+    var cx=cy.F[0]-cy.sx*cands[i][0]+G.rx*cands[i][1], cz=cy.F[1]-cy.cz*cands[i][0]+G.rz*cands[i][1];
+    if(pointOpen(cx,cz)&&pointOpen(cx+R,cz)&&pointOpen(cx-R,cz)&&pointOpen(cx,cz+R)&&pointOpen(cx,cz-R)) dep={x:cx,z:cz,R:R,n:0};
+  }
+  if(!dep){ var c2=cands[2]; dep={x:cy.F[0]-cy.sx*c2[0]+G.rx*c2[1],z:cy.F[1]-cy.cz*c2[0]+G.rz*c2[1],R:R,n:0}; }
+  levelGroup.add(g);
+  cy.sc={G:G,rocks:rocks,g:g,dep:dep,carry:0,t:0,N:rocks.length,ut:0,m:null};
+  cySet('scale'); cyArrive('backhoe');
+  toast('Acuñado del frente: llega la retroexcavadora. Hay rocas sueltas que destellan en la pared','ok');
+}
+function cyScaleText(){
+  var S=cy.sc; if(!S) return null;
+  var fell=0; S.rocks.forEach(function(r){ if(r.st>=1) fell++; });
+  var tag=' ('+S.dep.n+'/'+S.N+' retiradas · '+fell+'/'+S.N+' caídas)';
+  if(!cy.backhoe) return 'Acuñado: la retroexcavadora viene en camino al frente';
+  if(!(mode==='drive'&&cur===cy.backhoe)) return 'Acuñado: sube a la retroexcavadora que llegó al frente para sacar la roca suelta';
+  if(S.carry>0) return 'Acuñado: lleva la cuchara al sector verde, levántala y ábrela para descargar'+tag;
+  var loose=S.rocks.some(function(r){ return r.st===2; });
+  if(loose) return 'Acuñado: baja la cuchara y CIERRA sobre las rocas caídas para recogerlas'+tag;
+  if(fell<S.N) return 'Acuñado: retrocede a ~5 m del frente y toca con la cuchara las rocas que destellan hasta que caigan'+tag;
+  return 'Acuñado: recoge las rocas que faltan'+tag;
+}
+function cyScaleTick(dt){
+  var S=cy.sc; if(!S) return; S.t+=dt;
+  S.rocks.forEach(function(r){
+    if(r.st===0){
+      var k=0.5+0.5*Math.sin(S.t*5+r.ph), p=Math.min(1,r.prog/0.7);
+      r.hl.material.opacity=0.1+0.15*k+0.3*p; r.rm.material.emissive.setRGB(0.25+0.5*k+0.4*p,0.08+0.15*k,0);
+      r.g.position.set(r.x+(p>0.01?(Math.random()-0.5)*0.06*p:0),r.y,r.z+(p>0.01?(Math.random()-0.5)*0.06*p:0));
+    } else if(r.st===1){
+      r.vy-=9.8*dt; r.x+=r.vx*dt; r.y+=r.vy*dt; r.z+=r.vz*dt;
+      var gy=groundY(r.x,r.z)+r.sz*0.7;
+      if(r.y<=gy){
+        r.y=gy;
+        if(r.vy<-2.5){ r.vy=-r.vy*0.28; r.vx*=0.5; r.vz*=0.5; dust(r.x,gy,r.z,3); }
+        else { r.st=2; r.vx=r.vz=r.vy=0; r.hl.material.color.setHex(0x7fff9a); r.rm.material.emissive.setHex(0x0a2a10); dust(r.x,gy,r.z,2); }
+      }
+      r.g.position.set(r.x,r.y,r.z); r.rm.rotation.x+=r.spin*dt; r.rm.rotation.z+=r.spin*0.7*dt;
+    } else if(r.st===2){
+      r.hl.material.opacity=0.08+0.1*(0.5+0.5*Math.sin(S.t*4+r.ph));
+    }
+  });
+}
+function cyScaleBh(m,w,dt){   /* llamado desde la retroexcavadora que opera el jugador */
+  var S=cy.sc; if(!S||S.done||m!==cy.backhoe) return;
+  S.m=m; if((m.tb||0)>0.5){ m.fill=S.carry/3; return; }
+  var mv=(INP.sL||INP.sR||INP.bmU||INP.bmD||INP.skI||INP.skO||INP.buC||INP.buO), gy=groundY(w.x,w.z), fell=0;
+  S.rocks.forEach(function(r){
+    if(r.st===0){
+      var d=Math.hypot(w.x-r.x,w.y-r.y,w.z-r.z);
+      if(d<1.25&&mv){
+        r.prog+=dt;
+        if(r.prog>=0.7){
+          r.st=1; r.vx=-cy.sx*(0.5+Math.random()*0.7)+(Math.random()-0.5)*0.5; r.vz=-cy.cz*(0.5+Math.random()*0.7)+(Math.random()-0.5)*0.5; r.vy=0.4; r.spin=(Math.random()-0.5)*5;
+          dust(r.x,r.y,r.z,5); fell=1;
+        }
+      } else r.prog=Math.max(0,r.prog-dt*0.8);
+    } else if(r.st===2&&S.carry<3&&INP.buC&&w.y<gy+0.9&&Math.hypot(w.x-r.x,w.z-r.z)<1.5){
+      r.st=3; r.g.visible=false; S.carry++; toastRate('Roca en la cuchara ('+S.carry+'/3): llévala al sector verde','scr',1.2,'ok');
+    }
+  });
+  if(fell){ var n=0; S.rocks.forEach(function(r){ if(r.st>=1) n++; }); toastRate('Roca desprendida '+n+'/'+S.N,'scf',0.5,'ok'); }
+  if(S.carry>0&&INP.buO&&w.y>gy+0.5){
+    S.ut-=dt;
+    if(S.ut<=0){
+      S.ut=0.5; var k=null; S.rocks.forEach(function(r){ if(!k&&r.st===3) k=r; });
+      if(k){
+        S.carry--; k.g.visible=true;
+        if(Math.hypot(w.x-S.dep.x,w.z-S.dep.z)<S.dep.R+0.5){
+          var a=Math.random()*6.283, rr=Math.random()*S.dep.R*0.7, kx=S.dep.x+Math.cos(a)*rr, kz=S.dep.z+Math.sin(a)*rr;
+          k.st=4; k.hl.visible=false; k.rm.material.emissive.setHex(0x000000); k.g.position.set(kx,groundY(kx,kz)+k.sz*0.6,kz);
+          S.dep.n++; dust(kx,groundY(kx,kz),kz,3); toast('Roca depositada '+S.dep.n+'/'+S.N,'ok'); award(2,'Roca retirada');
+          if(S.dep.n>=S.N){ S.done=1; m.fill=0; cyScaleDone(); return; }
+        } else {
+          k.st=1; k.x=w.x; k.y=w.y; k.z=w.z; k.vx=k.vy=k.vz=0; k.hl.visible=true; toastRate('Fuera del sector verde: la roca cae al suelo, recógela de nuevo','scx',3,'bad');
+        }
+      }
+    }
+  }
+  m.fill=S.carry/3;
+}
+function cyScaleDone(){
+  award(15,'Frente acuñado'); toast('Frente acuñado: sin roca suelta. Llega Topografía a marcar el diagrama de perforación','ok');
+  cySurveyStart();
+}
+/* ---------- secuencia de Topografía: llega la camioneta, baja el topógrafo, instala el equipo y pinta los puntos ---------- */
+function cySurveyStart(){
+  var G=cy.sc.G, i, tmp=new THREE.Group(), mk=new THREE.Group(), pts=[];
+  cySet('survey'); svClear(); svTmpClear(); svTmp=tmp; levelGroup.add(tmp);
+  var truck=makeVeh({t:'pickup',topo:true,stripe:0x1b6fd8}); truck.visible=false; tmp.add(truck);
+  var man=mkMiner(0xffd400,0xf6f6f6); man.visible=false; tmp.add(man);
+  var tri=new THREE.Group(), TP=new Parts();
+  [0,2.094,4.188].forEach(function(a){ TP.box(0.05,1.45,0.05,0x30343a,Math.sin(a)*0.14,0.7,Math.cos(a)*0.14,'p',-0.2,a,0); });
+  TP.box(0.24,0.3,0.24,0xf0c400,0,1.58,0); TP.box(0.14,0.12,0.08,0x111111,0,1.6,0.14); TP.box(0.05,0.05,0.05,0xff2a1a,0,1.78,0,'b');
+  tri.add(TP.build()); tri.scale.setScalar(0.01); tri.visible=false; tmp.add(tri);
+  var laser=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,1,5),new THREE.MeshBasicMaterial({color:0xff2a1a,transparent:true,opacity:0.9})); laser.visible=false; tmp.add(laser);
+  var pm=function(){ return new THREE.MeshBasicMaterial({color:0xff7a00,side:THREE.DoubleSide,transparent:true,opacity:0.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); };
+  JP_PAT.forEach(function(q){
+    var u=G.lc+q[0]*(G.hw-0.45), v=Math.min(q[1],H-0.7), w=cyWallAt(G,u);
+    var m=new THREE.Mesh(new THREE.RingGeometry(0.13,0.22,22),pm()); m.add(new THREE.Mesh(new THREE.CircleGeometry(0.06,10),m.material));
+    m.position.set(w[0]-cy.sx*0.04,G.gy+v,w[1]-cy.cz*0.04); m.rotation.y=cy.hd+PI; m.visible=false; mk.add(m); pts.push(m);
+  });
+  svMk=mk; levelGroup.add(mk);
+  cy.sv={t:0,G:G,truck:truck,man:man,tri:tri,laser:laser,pts:pts,ff:false};
+  if(cy.backhoe&&cy.backhoe.g) cy.backhoe.g.visible=false;   /* la cámara de la secuencia no debe quedar tapada por la retro */
+  svCamOn=true; dbgCam=[0,0,0,0,0,0];
+  toast('Topografía llega al frente (mantén pulsado para acelerar)','ok');
+}
+function cySurveyTick(dt){
+  var V=cy.sv, G=V.G, i, t, F=cy.F;
+  V.t+=dt*(V.ff?4:1); t=V.t; veh.v=0;
+  function A(d,u){ return [F[0]-cy.sx*d+G.rx*u, F[1]-cy.cz*d+G.rz*u]; }
+  var t0=10, gap=0.7, tEnd=t0+gap*V.pts.length, marking=t>=t0;
+  var uT=G.lc-(G.hw>2.6?1.4:0.9), tk, dT;
+  if(t<5){ var q=t/5; dT=36-(36-9.5)*(1-(1-q)*(1-q)); } else if(t<tEnd+3.0) dT=9.5; else { var qq=t-tEnd-3.0; dT=9.5+3.0*qq*qq; }
+  tk=A(dT,uT); V.truck.visible=true; V.truck.position.set(tk[0],groundY(tk[0],tk[1]),tk[1]); V.truck.rotation.y=cy.hd;
+  var S0=A(2.8,G.lc+0.9), Ty=groundY(S0[0],S0[1]), D0=A(9.5,uT+1.3), mn=V.man, ti=V.tri, st=0;
+  /* topógrafo */
+  if(t<5||t>=tEnd+3.2){ mn.visible=false; }
+  else {
+    mn.visible=true; var px, pz, face=cy.hd, walk=false;
+    if(t<8.6){ var p=(t-5)/3.6; px=D0[0]+(S0[0]-D0[0])*p; pz=D0[1]+(S0[1]-D0[1])*p; face=Math.atan2(S0[0]-D0[0],S0[1]-D0[1]); walk=true; }
+    else if(t<tEnd+0.6){ px=S0[0]; pz=S0[1]; }
+    else if(t<tEnd+1.4){ px=S0[0]; pz=S0[1]; }
+    else { var p2=Math.min(1,(t-tEnd-1.4)/1.8); px=S0[0]+(D0[0]-S0[0])*p2; pz=S0[1]+(D0[1]-S0[1])*p2; face=Math.atan2(D0[0]-S0[0],D0[1]-S0[1]); walk=p2<1; }
+    mn.position.set(px,groundY(px,pz),pz); mn.rotation.y=face;
+    var U=mn.userData, sw=walk?Math.sin(t*8)*0.6:0;
+    U.lL.rotation.x=sw; U.lR.rotation.x=-sw; U.aL.rotation.x=-sw*0.8; U.aR.rotation.x=sw*0.8;
+    if(marking&&t<tEnd){ U.aR.rotation.x=-1.9; U.aL.rotation.x=-0.2; }
+    else if(t>=tEnd&&t<tEnd+1.4){ U.aR.rotation.x=-2.8; U.aL.rotation.x=-2.8; }   /* celebra: brazos arriba */
+  }
+  /* trípode */
+  var tp=t<8.6?0:(t<9.4?(t-8.6)/0.8:(t<tEnd+1.0?1:Math.max(0,1-(t-tEnd-1.0)/0.8)));
+  ti.visible=tp>0.02; ti.scale.setScalar(Math.max(0.01,tp)); ti.position.set(S0[0]-G.rx*0.0+cy.sx*0.0,Ty,S0[1]);
+  /* marcas y láser */
+  V.laser.visible=false;
+  for(i=0;i<V.pts.length;i++){
+    var ts=t0+gap*i, pt=V.pts[i];
+    if(t>=ts){
+      if(!pt.visible){ pt.visible=true; }
+      if(t<ts+0.45){
+        var a=new THREE.Vector3(S0[0],Ty+1.62,S0[1]), b=pt.position, d=new THREE.Vector3().subVectors(b,a), L=d.length();
+        V.laser.visible=true; V.laser.scale.set(1,L,1); V.laser.position.copy(a).addScaledVector(d,0.5); V.laser.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());
+        if(Math.random()<dt*40) fxN.emit(b.x,b.y,b.z,rnd(0.5),rnd(0.4),rnd(0.5),0.5,0.1,0.3,1,0.45,0.05,0.8,0,0.3);
+      }
+    }
+  }
+  /* cámara cinematográfica */
+  var cc, lk, gy=G.gy;
+  if(t<5){ cc=A(20,G.lc+4.5); dbgCam=[cc[0],gy+3.2,cc[1],tk[0],gy+1,tk[1]]; }
+  else if(t<9.6){ cc=A(12,G.lc+4.2); dbgCam=[cc[0],gy+2.2,cc[1],mn.position.x,gy+1.3,mn.position.z]; }
+  else { cc=A(7.5,G.lc-Math.min(2.6,G.hw-0.7)); lk=A(0,G.lc+0.2); dbgCam=[cc[0],gy+2.2,cc[1],lk[0],gy+2.2,lk[1]]; }
+  if(t>=tEnd+4.4){ cySurveyEnd(); }
+}
+function cySurveyEnd(){
+  var n=cy.sv.pts.length;
+  cy.sv.pts.forEach(function(p){ p.visible=true; });
+  svTmpClear(); cy.sv=null; if(cy.backhoe&&cy.backhoe.g) cy.backhoe.g.visible=true;
+  if(cy.backhoe&&!(cur===cy.backhoe&&mode==='drive')) cyLeave('backhoe');
+  award(10,'Topografía: puntos de perforación marcados');
+  toast('Topografía marcó los '+n+' puntos del diagrama: el jumbo ya puede perforar el frente','ok');
+  cyClear(true); rdJumboKick();
+}
+
+window.addEventListener('pointerdown',function(){ if(cy&&cy.sv) cy.sv.ff=true; },true);
+window.addEventListener('pointerup',function(){ if(cy&&cy.sv) cy.sv.ff=false; },true);
+window.addEventListener('pointercancel',function(){ if(cy&&cy.sv) cy.sv.ff=false; },true);
+
 function cyBlTick(dt){
   if(cy.lineOk===false){
     var S0=cyZone(), A=cy.lp, nr=(mode==='foot'&&A&&Math.hypot(veh.x-A[0],veh.z-A[1])<1.9);
@@ -6371,24 +7128,22 @@ function cyMuckNav(m){
 })();
 
 /* ---------- camión de bajo perfil (tolva volquete) ---------- */
-function mkCamion(P,o){
-  xTruckBase(P,9.2,0xe8a317);
-  P.box(2.3,0.35,6.2,DK,0,1.15,-1.0);
-  wheels(P,[[-1.25,3.3],[1.25,3.3],[-1.25,-2.7],[1.25,-2.7],[-1.25,-4.0],[1.25,-4.0]],0.62,0.5);
-  if(!o.nobeacon) P.cyl(0.13,0.18,AMB_,0,3.1,3.6,0,0,'b');
-}
 function opCamion(m,o){
   var P=new Parts(); mkCamion(P,{nobeacon:true}); var g=P.build(); m.g=g;
-  var bed=jt(g,0,1.4,-4.4), BP=new Parts(), GR=0x6b6f74;
-  BP.box(2.7,0.22,5.8,GR,0,0.1,2.9); BP.box(0.2,1.2,5.8,GR,1.3,0.7,2.9); BP.box(0.2,1.2,5.8,GR,-1.3,0.7,2.9); BP.box(2.7,1.7,0.2,GR,0,0.95,5.7); BP.box(2.7,0.9,0.2,GR,0,0.55,0.1);
+  var bed=jt(g,0,1.62,-4.4), BP=new Parts(), GR=0x6b6f74;
+  mtBedParts(BP,EPY);
   bed.add(BP.build());
+  var tcy=[-1,1].map(function(sx){ var cg=jt(g,sx*0.75,1.35,-1.9), CB=new Parts(); tube(CB,0,0,0,0,0,1.0,0.12,EPD,9); CB.box(0.3,0.3,0.14,STL,0,0,0); cg.add(CB.build());
+    var rg=jt(cg,0,0,0.5), RB=new Parts(); tube(RB,0,0,0,0,0,1.6,0.085,0xd4d8db,7); RB.box(0.26,0.26,0.14,STL,0,0,1.6); rg.add(RB.build()); return {cg:cg,rg:rg}; });
   var ld=new THREE.Mesh(new THREE.SphereGeometry(1,14,8,0,PI*2,0,PI/2),M(0x5e564b)); ld.position.set(0,0.3,2.9); ld.scale.set(1.15,0.1,2.7); ld.visible=false; bed.add(ld);
-  var bcn=xBeacon(m,0,3.1,3.6,'a');
+  var bcn=xBeacon(m,-0.55,3.45,3.3,'a');
   m.u=0; m.ba=0;
   m.upd=function(dt,now){
     bcn(now);
     var tg=m.st.tip?0.95:0; m.ba+=(tg-m.ba)*Math.min(1,dt*(tg>m.ba?0.8:1.6));
-    bed.rotation.x=-m.ba; ld.visible=m.u>0.05; ld.scale.set(1.15,0.12+0.62*(m.u/4),2.7); ld.position.z=2.9-m.ba*1.2;
+    bed.rotation.x=-m.ba;
+    var ca=Math.cos(m.ba), sa=Math.sin(m.ba), Ay=-0.02*ca+3.6*sa+1.62, Az=0.02*sa+3.6*ca-4.4;
+    tcy.forEach(function(c){ var dy=Ay-1.35, dz=Az+1.9, L=Math.sqrt(dy*dy+dz*dz); c.cg.rotation.x=-Math.atan2(dy,dz); c.rg.scale.z=Math.max(0.05,(L-0.5)/1.6); }); ld.visible=m.u>0.05; ld.scale.set(1.15,0.12+0.62*(m.u/4),2.7); ld.position.z=2.9-m.ba*1.2;
     if(!cy||cy.st!=='muck') return;
     var s=Math.sin(m.h), c=Math.cos(m.h), sp=Math.abs(m.on?veh.v:0);
     /* carga: el cargador de la faena llena el camión si lo detienes en el círculo celeste */
@@ -6667,7 +7422,7 @@ function sgPriority(demand){
       n++; }
     toast(n?'Das preferencia: los equipos cercanos pasan primero':'Das preferencia: no hay equipos cerca','ok'); return;
   }
-  plPri=14; plGive=0;
+  plPri=14; plGive=0; evA=60; evWin++;
   var G={m:[sgPlayerProxy()]};
   for(i=0;i<ais.length;i++){
     a=ais[i]; if(a.dyn&&!a.mech) continue; a.pri=0;
@@ -8505,6 +9260,9 @@ $('btnNext').addEventListener('click',function(){ selectLevel(lvIdx+1); });
 /* ============ CÁMARA Y ANIMACIÓN ============ */
 function camTopOK(){ return mode==='drive'&&!!cur&&(cur.type!=='pickup'||(!!rdMsn&&rdMsn.type==='escort')); }   /* v42: vista aérea en TODOS los equipos; la camioneta solo cuando lleva un equipo escoltado */
 function updateCamera(dt){
+  var inC=(mode==='drive'&&camCab&&!dbgCam&&!!cur&&cur.type==='pickup');
+  if(carBody&&carBody.visible===inC){ carBody.visible=!inC; carIn.visible=inC; }
+  if(cur&&cur.cabIn){ if(cur._inC!==inC){ cur._inC=inC; cur.g.children.forEach(function(c){ if(c!==cur.cabIn) c.visible=!inC; }); cur.cabIn.visible=inC; } }
   var S=(mode==='foot')?FOOT:(cur?cur.S:SPEC.pickup);
   dragIdle+=dt;
   if(mode==='drive'&&camCab&&cur&&cur.S.eye){
@@ -8651,7 +9409,7 @@ LEVELS.forEach(function(Lv){
   if(Lv.ops&&Lv.rules&&Lv.rules.indexOf(rv)<0) Lv.rules=Lv.rules.concat([rv]);
   var rk='TECLADO (computador): W o ↑ acelera · S o ↓ frena y retrocede · A D o ← → giran · Espacio freno de mano · R marcha D/R · E sube o baja · H bocina · F cambio de luces · C cabina · V cámara aérea · M mapa grande · N zoom del minimapa · T radio · J L I K y 1–0 operan el equipo · U oculta los controles táctiles · F1 (o P) muestra todas las teclas y deja cambiarlas.';
   if(Lv.rules&&Lv.rules.indexOf(rk)<0) Lv.rules=Lv.rules.concat([rk]);
-  var rj='JUMBO: enfrenta un frente de roca a 5–11 m, detente y baja los estabilizadores: aparece el diagrama de tiros (anillos rojos en el frente y plano arriba) y la cámara pasa a la cabina (botón CABINA para alternar). El botón ⇄ cambia entre el brazo 1 (izquierdo) y el 2 (derecho). Apunta la cruz a un anillo con los botones de brazo y mantén Perforar 2 s sin sacarla del anillo. Ganas puntos por precisión, por rapidez y por completar el diagrama.';
+  var rj='JUMBO: enfrenta un frente de roca a 5–10 m, detente y baja los estabilizadores: aparece el diagrama de tiros (anillos rojos en el frente y plano arriba) y la cámara pasa a la cabina (botón CABINA para alternar). El botón ⇄ cambia entre el brazo 1 (izquierdo) y el 2 (derecho). Apunta la cruz a un anillo con los botones de brazo y mantén Perforar 2 s sin sacarla del anillo. Ganas puntos por precisión, por rapidez y por completar el diagrama.';
   if(Lv.ops&&Lv.rules&&Lv.rules.indexOf(rj)<0) Lv.rules=Lv.rules.concat([rj]);
   var rrb='ROBO-SHOT: enfrenta un frente de roca a 6,5–11,5 m, detente y baja los estabilizadores: aparece la malla de la pared (cuadrícula) y el plano arriba, y la cámara pasa a la cabina. Mueve el pico con la PALANCA (la inclinación da la velocidad; para cubrir la superficie haz movimientos circulares) y mantén DISPARAR: cada paño se cubre de shotcrete poco a poco. Si te quedas quieto en un mismo punto la capa chorrea (se cae y pierdes puntos). Termina al cubrir el 92 % de la malla; hay bono por poco desperdicio y por rapidez.';
   if(Lv.ops&&Lv.rules&&Lv.rules.indexOf(rrb)<0) Lv.rules=Lv.rules.concat([rrb]);
@@ -8659,7 +9417,7 @@ LEVELS.forEach(function(Lv){
   if(Lv.peds&&Lv.peds.length&&Lv.rules&&Lv.rules.indexOf(tx)<0) Lv.rules=Lv.rules.concat([tx]);
 });
 loadLevel(0); reset(); showIntro(0); requestAnimationFrame(frame);
-if(location.hash==='#debug') window.__mine={mxD:{tick:function(n){ for(var q=0;q<n;q++) mxTick(1/60); },get mx(){return mx;},clk:function(){return clock;},brk:function(a){ mxBreak(a); },reroute:function(T){ return mxReroute(T,mx.cur); },force:function(T){ mxForce(T,mx.cur); },spawn:mxSpawn},exitM:function(){ return exitMachine(); },lvx:function(){return lv;},edg:function(){return edgesL;},pd:{get peds(){return peds;},get niches(){return lv.niches;},send:pedSendRefuge,sig:pedSignal,find:pedFindAll},jp:{get zoom(){return jpZoom;},aim:function(m){jpAimCalc(m);return m.aim;},axis:function(m,t){var a=wpos(m.jsteel).clone(),b=wpos(m.jtip),dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=Math.hypot(dx,dy,dz)||1;return [a.x+dx/L*t,a.y+dy/L*t,a.z+dz/L*t];}},cyD:{get ais(){return ais;},jpDone:jpDone,jpMake:jpMake,get cy(){return cy;},get INP(){return INP;},bl:cyBl,boom:function(){return cyBoom();},tick:function(dt){return cyTick(dt,0);},zone:function(){return cy?cyZone():null;},get adv(){return cyAdv;},hudKey:function(){return cyBl.key;}},pointOpen:pointOpen,get lvl(){return lv;},get holeList(){return holeList;},wk:{lane:laneCheck,evt:rdWorkEvt,add:siteAdd,info:rdWorkInfo,get boardT(){return rdBoardT;},get t(){return rdT;}},camTopOK:camTopOK,kb:{get map(){return kbOpMap;},KB:KB,get held(){return kbHeld;},get help(){return kbHelp;},get lev(){return kbLev;},get dn(){return kbDn;}},AIO:AIO,why:function(){return aiWhy;},camHud:function(){return camHudC;},rr:function(){return aiRrN;},rt:function(){return bmRt;},bm:{open:bmOpenMap,close:bmClose,get isOpen(){return bmOpen;},get icons(){return bmIcons;},get st(){return bm;},draw:bmDraw,zoom:bmZoom},esc:esc,escTick:escTick,jcs:function(){ return junc; },dbgAI:function(a){ return {bk:blockedAhead(a),jb:junctionBrake(a),wz:workBrake(a),bt:bigTick(a,0),sg:lv.radio?aiSig(a,0):null}; },ySt:ySt,wrapS:wrapS,pathPockets:pathPockets,mx:mx,mxTick:mxTick,mxFire:mxFire,mxBreak:mxBreak,mxBreakPlayer:mxBreakPlayer,mxTrip:mxTrip,scene:scene,camera:camera,cams:function(){return cams;},camTick:camTick,camHud:function(){return camHudC;},snd:{get hornN(){return sxHornN;},get sx(){return sx;},press:sigPress,radio:sfxRadio,horn:sfxHornAt,zone:sfxZoneHorn,nE:function(){return nE;},nN:function(){return nN;},kinds:function(){ var o=[],i; for(i=0;i<nN;i++) o.push(sxN[i].k); return o; },rms:function(){ if(!sx||!sx.an) return -1; var b=new Float32Array(sx.an.fftSize),q=0,i; sx.an.getFloatTimeDomainData(b); for(i=0;i<b.length;i++) q+=b[i]*b[i]; return Math.sqrt(q/b.length); },gather:function(){ nE=0; nN=0; sxGather(0.08); return [nE,nN]; }},workBrake:workBrake,crewStep:function(n,dt){ for(var q=0;q<n;q++) updateCrews(dt||0.05,performance.now()); },pedFindAll:pedFindAll,pedSignal:pedSignal,veh:veh,flags:flags,cnt:cnt,lhd:lhd,groundY:groundY,LEVELS:LEVELS,selectLevel:selectLevel,get rects(){return rects;},get state(){return state;},get score(){return score;},rdGenOffer:rdGenOffer,get rdOffer(){return rdOffer;},get rdMsnX(){return rdMsn;},rdMsnTick:function(d){ rdMsnTick(d); },pathPockets:pathPockets,pathAt:pathAt,yStart:yStart,sigPress:sigPress,sigTick:sigTick,sgPriority:sgPriority,get plGive(){return plGive;},get plPri(){return plPri;},useAction:useAction,boardAI:boardAI,exitMachine:exitMachine,get nearA(){return nearA;},get nearM(){return nearM;},get cur(){return cur;},get mode(){return mode;},shop:function(){return mxShop;},mxCall:mxCall,fq:fq,fqCall:fqCall,get veh(){return veh;},get lost(){return lost;},get earned(){return earned;},penalty:penalty,award:award,scoreTick:scoreTick,hzTick:hzTick,get dp(){return {L:dpL,R:dpR,D:dpDn,st:dpSt,gas:dpGas,brk:dpBrk};},tr:tr,get ais(){return ais;},get solids(){return solids;},get ghosts(){return ghostCount;},get junc(){return junc;},blockedAhead:blockedAhead,junctionBrake:junctionBrake,get laneZones(){return laneZones;},boxPush:boxPush,
+if(location.hash==='#debug') window.__mine={mdl:{makeVeh:makeVeh,makeMachine:makeMachine,makeLHD:makeLHD,makeDamper:makeDamper,SPEC:SPEC,carrierParts:carrierParts,Parts:Parts,jt:jt},evD:{start:function(a){ return evStart(a); },get evA(){ return evA; },len:function(m){ return evLen(m); }},mxD:{tick:function(n){ for(var q=0;q<n;q++) mxTick(1/60); },get mx(){return mx;},clk:function(){return clock;},brk:function(a){ mxBreak(a); },reroute:function(T){ return mxReroute(T,mx.cur); },force:function(T){ mxForce(T,mx.cur); },spawn:mxSpawn},exitM:function(){ return exitMachine(); },lvx:function(){return lv;},edg:function(){return edgesL;},pd:{get peds(){return peds;},get niches(){return lv.niches;},send:pedSendRefuge,sig:pedSignal,find:pedFindAll},jp:{get zoom(){return jpZoom;},aim:function(m){jpAimCalc(m);return m.aim;},axis:function(m,t){var a=wpos(m.jsteel).clone(),b=wpos(m.jtip),dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=Math.hypot(dx,dy,dz)||1;return [a.x+dx/L*t,a.y+dy/L*t,a.z+dz/L*t];}},cyD:{get ais(){return ais;},jpDone:jpDone,jpMake:jpMake,get cy(){return cy;},get INP(){return INP;},scaleStart:function(){ return cyScaleStart(); },haul:function(){ return cyHaul(CY_NEED); },sv:function(){ return cy&&cy.sv; },bl:cyBl,boom:function(){return cyBoom();},tick:function(dt){return cyTick(dt,0);},zone:function(){return cy?cyZone():null;},get adv(){return cyAdv;},hudKey:function(){return cyBl.key;}},pointOpen:pointOpen,get lvl(){return lv;},get holeList(){return holeList;},wk:{lane:laneCheck,evt:rdWorkEvt,add:siteAdd,info:rdWorkInfo,get boardT(){return rdBoardT;},get t(){return rdT;}},camTopOK:camTopOK,kb:{get map(){return kbOpMap;},KB:KB,get held(){return kbHeld;},get help(){return kbHelp;},get lev(){return kbLev;},get dn(){return kbDn;}},AIO:AIO,why:function(){return aiWhy;},camHud:function(){return camHudC;},rr:function(){return aiRrN;},rt:function(){return bmRt;},bm:{open:bmOpenMap,close:bmClose,get isOpen(){return bmOpen;},get icons(){return bmIcons;},get st(){return bm;},draw:bmDraw,zoom:bmZoom},esc:esc,escTick:escTick,jcs:function(){ return junc; },dbgAI:function(a){ return {bk:blockedAhead(a),jb:junctionBrake(a),wz:workBrake(a),bt:bigTick(a,0),sg:lv.radio?aiSig(a,0):null}; },ySt:ySt,wrapS:wrapS,pathPockets:pathPockets,mx:mx,mxTick:mxTick,mxFire:mxFire,mxBreak:mxBreak,mxBreakPlayer:mxBreakPlayer,mxTrip:mxTrip,scene:scene,camera:camera,cams:function(){return cams;},camTick:camTick,camHud:function(){return camHudC;},snd:{get hornN(){return sxHornN;},get sx(){return sx;},press:sigPress,radio:sfxRadio,horn:sfxHornAt,zone:sfxZoneHorn,nE:function(){return nE;},nN:function(){return nN;},kinds:function(){ var o=[],i; for(i=0;i<nN;i++) o.push(sxN[i].k); return o; },rms:function(){ if(!sx||!sx.an) return -1; var b=new Float32Array(sx.an.fftSize),q=0,i; sx.an.getFloatTimeDomainData(b); for(i=0;i<b.length;i++) q+=b[i]*b[i]; return Math.sqrt(q/b.length); },gather:function(){ nE=0; nN=0; sxGather(0.08); return [nE,nN]; }},workBrake:workBrake,crewStep:function(n,dt){ for(var q=0;q<n;q++) updateCrews(dt||0.05,performance.now()); },pedFindAll:pedFindAll,pedSignal:pedSignal,veh:veh,flags:flags,cnt:cnt,lhd:lhd,groundY:groundY,LEVELS:LEVELS,selectLevel:selectLevel,get rects(){return rects;},get state(){return state;},get score(){return score;},rdGenOffer:rdGenOffer,get rdOffer(){return rdOffer;},get rdMsnX(){return rdMsn;},rdMsnTick:function(d){ rdMsnTick(d); },pathPockets:pathPockets,pathAt:pathAt,yStart:yStart,sigPress:sigPress,sigTick:sigTick,sgPriority:sgPriority,get plGive(){return plGive;},get plPri(){return plPri;},useAction:useAction,boardAI:boardAI,exitMachine:exitMachine,get nearA(){return nearA;},get nearM(){return nearM;},get cur(){return cur;},get mode(){return mode;},shop:function(){return mxShop;},mxCall:mxCall,fq:fq,fqCall:fqCall,get veh(){return veh;},get lost(){return lost;},get earned(){return earned;},penalty:penalty,award:award,scoreTick:scoreTick,hzTick:hzTick,get dp(){return {L:dpL,R:dpR,D:dpDn,st:dpSt,gas:dpGas,brk:dpBrk};},tr:tr,get ais(){return ais;},get solids(){return solids;},get ghosts(){return ghostCount;},get junc(){return junc;},blockedAhead:blockedAhead,junctionBrake:junctionBrake,get laneZones(){return laneZones;},boxPush:boxPush,
   get GEO(){return GEO;},get fleet(){return fleet;},limitAt:limitAt,rough:function(){return xrg;},fl:{at:floorAt,vis:function(){return xFlVis;},nav:xFloorNav},x9:{get zones(){return xz;},get water(){return xWat;},get crate(){return xCrate;},get holeCh(){return xHoleCh;},darkAt:darkAt,xHeadL:xHeadL,whoText:whoText},get cur(){return cur;},get camCab(){return camCab;},set camCab(v){camCab=v;},get mode(){return mode;},get opsDone(){return opsDone;},get nearM(){return nearM;},get INP(){return INP;},radio:{pax:{M:function(){return rdMsn;},places:rdPlaces,adj:function(){return adj;},start:paxStart,plan:paxPlan,route:function(){return rdRoute;},req:paxRequest},proj:rdProj,pathAt:pathAt,get msn(){return rdMsn;},get offer(){return rdOffer;},get route(){return rdRoute;},get calls(){return rdCalls;},get open(){return rdOpen;},setOpen:rdSetOpen,act:rdAct,gen:rdGenOffer,accept:rdAccept,call:rdCall,light:rdLight,startEsc:rdStartEscortReq,places:function(){return lv.places;},set:function(i){ rdSetRoute(lv.places[i],false); }},ops:{step:function(n,dt){ dt=dt||(1/60); for(var q=0;q<n&&state==='play';q++){ clock+=dt; updateAI(dt); updateExtras(dt); if(lv.ops) opsTick(dt,performance.now()); simulate(dt); if(lv.ops) animateOps(performance.now(),dt); updateCamera(dt); } },board:boardMachine,exit:exitMachine,use:useAction,tasks:TASKS,pile:function(){return pile;},cam:function(){return {h:camH,p:camPitch,z:camZoom,d:dragged};},holes:function(){return holeList;}},pointOpen:pointOpen,get crews(){return crews;},get carW(){return carW;},get fxN(){return fxN;},get tm(){return lastTM;},get peds(){return peds;},get convoy(){return convoy;},get shuttles(){return shuttles;},get movers(){return movers;},get works(){return works;},get lights(){return lights;},get holes(){return holes;},get pedLim(){return pedLim;},get xMsg(){return xMsg;},setLightT:function(t){lightT=t;updateLights(true);},stepX:function(n,dt){ for(var q=0;q<n;q++){ updateAI(dt||0.05); updateExtras(dt||0.05); } },get nextHop(){return nextHop;},get nodes(){return nodes;},get navTarget(){return navTarget;},setInput:function(g,b,st){ kGas=g; kBrk=b; steerJoy=st; },get camera(){return camera;},sim:function(n,dt){ dt=dt||(1/60); for(var q=0;q<n&&state==='play';q++){ clock+=dt; updateAI(dt); updateExtras(dt); simulate(dt); } },stepAI:function(n,dt){ for(var q=0;q<n;q++) updateAI(dt||0.05); },setState:function(s){state=s;},setCam:function(a){dbgCam=a;},get info(){return renderer.info.render;},reset:reset};
 })();
 </script>
