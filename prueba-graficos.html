@@ -8508,6 +8508,7 @@ function finish(win,msg){
       best=fmt(b.time)+' · '+b.score+' pts';
     }
   }catch(e){}
+  if(win&&SB.s) sbSync().catch(function(){});
   var rows=[['Tiempo',fmt(clock)],['Puntaje final',score+'  (ganados '+earned+' · perdidos '+lost+')'],['Excesos de velocidad',cnt.speed],['Roces con paredes',cnt.wall]];
   if(cross) rows.push(['PARE omitido',cnt.stop]);
   if(lv.twoWay) rows.push(['Choques con equipos o tráfico',cnt.park+cnt.veh]);
@@ -9485,6 +9486,168 @@ function sfxRadio(kind){
 
 $('btnSound').addEventListener('click',function(){ soundOn=!soundOn; this.textContent='Sonido: '+(soundOn?'sí':'no'); });
 (function(){ var b=$('btnGfx'); if(!b) return; b.textContent='Gráficos: '+GFX.q; b.addEventListener('click',function(){ var L=['bajo','medio','alto'], nx=L[(L.indexOf(GFX.q)+1)%3]; if(state==='play'&&!confirm('Cambiar los gráficos a "'+nx+'" recarga el juego. ¿Continuar?')) return; try{ localStorage.setItem('es_gfx',nx); }catch(e){} location.reload(); }); })();
+/* ============ v59 CUENTAS Y PARTIDAS EN LA NUBE (Supabase, sin librerías: REST directo) ============ */
+var SB_URL='https://qzlxtijwwmbeuvvyseln.supabase.co', SB_KEY='sb_publishable_WhmyXW2OIMxkLT2j61r-4w_F1WyZGR6';
+var SB={s:null, nombre:'', busy:false, last:''};
+function sbLoadS(){ try{ SB.s=JSON.parse(localStorage.getItem('es_sb')||'null'); }catch(e){ SB.s=null; } try{ SB.nombre=localStorage.getItem('es_sb_nombre')||''; }catch(e){} }
+function sbSaveS(){ try{ if(SB.s) localStorage.setItem('es_sb',JSON.stringify(SB.s)); else localStorage.removeItem('es_sb'); localStorage.setItem('es_sb_nombre',SB.nombre||''); }catch(e){} }
+function sbSet(d){ if(!d||!d.access_token){ return; } SB.s={at:d.access_token,rt:d.refresh_token,exp:Date.now()+((d.expires_in||3600)-60)*1000,user:d.user||(SB.s&&SB.s.user)||null}; sbSaveS(); }
+function sbReq(method,path,body,auth,extra){
+  var h={'apikey':SB_KEY,'Content-Type':'application/json'};
+  if(auth&&SB.s) h['Authorization']='Bearer '+SB.s.at;
+  if(extra) for(var k in extra) h[k]=extra[k];
+  return fetch(SB_URL+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){
+    return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok){ var m=(j&&(j.msg||j.message||j.error_description||j.error))||('Error '+r.status); throw new Error(m); } return j; });
+  });
+}
+function sbFresh(){
+  if(!SB.s) return Promise.reject(new Error('Sin sesión'));
+  if(Date.now()<SB.s.exp) return Promise.resolve();
+  return sbReq('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:SB.s.rt}).then(sbSet).catch(function(e){ SB.s=null; sbSaveS(); throw e; });
+}
+function sbUid(){ return SB.s&&SB.s.user&&SB.s.user.id; }
+function sbAnon(){ return !!(SB.s&&SB.s.user&&(SB.s.user.is_anonymous||!SB.s.user.email)); }
+function sbErr(e){ var m=String(e&&e.message||e);
+  if(/Invalid login/i.test(m)) return 'Correo o contraseña incorrectos';
+  if(/already registered|already been registered|exists/i.test(m)) return 'Ese correo ya tiene cuenta: usa Entrar';
+  if(/Email not confirmed/i.test(m)) return 'Confirma tu correo: te enviamos un link';
+  if(/Anonymous sign-ins are disabled/i.test(m)) return 'El modo invitado no está activado en el servidor';
+  if(/Password should be/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión: tus partidas siguen guardadas en este equipo';
+  return m; }
+/* ---- datos que viajan a la nube: mejores marcas, teclas/botones y calidad gráfica ---- */
+function sbLocalData(){
+  var d={best:{},kbmap:null,gfx:null}, i, k;
+  try{ for(i=0;i<localStorage.length;i++){ k=localStorage.key(i); if(k&&k.indexOf('escolta_best')===0){ try{ d.best[k]=JSON.parse(localStorage.getItem(k)); }catch(e){} } }
+    d.kbmap=JSON.parse(localStorage.getItem('kbmap')||'null'); d.gfx=localStorage.getItem('es_gfx'); }catch(e){}
+  return d;
+}
+function sbBetter(a,b){ if(!a) return b; if(!b) return a; return (b.score>a.score||(b.score===a.score&&b.time<a.time))?b:a; }
+function sbMerge(remote){
+  var L=sbLocalData(), R=remote||{}, out={best:{},kbmap:L.kbmap||R.kbmap||null,gfx:L.gfx||R.gfx||null}, k;
+  var keys={}; for(k in L.best) keys[k]=1; for(k in (R.best||{})) keys[k]=1;
+  for(k in keys){ out.best[k]=sbBetter(L.best[k],(R.best||{})[k]); try{ localStorage.setItem(k,JSON.stringify(out.best[k])); }catch(e){} }
+  if(!L.kbmap&&R.kbmap){ try{ localStorage.setItem('kbmap',JSON.stringify(R.kbmap)); kbLoad(); kbBadges(); }catch(e){} }
+  return out;
+}
+function sbLvlName(key){ for(var i=0;i<LEVELS.length;i++){ var kk=i===0?'escolta_best':'escolta_best_'+LEVELS[i].id; if(kk===key) return LEVELS[i].short||LEVELS[i].name; } return key; }
+function sbSync(){
+  if(!sbUid()) return Promise.resolve();
+  return sbFresh().then(function(){
+    return sbReq('GET','/rest/v1/partidas?select=datos&user_id=eq.'+sbUid(),null,true);
+  }).then(function(rows){
+    var d=sbMerge(rows&&rows[0]&&rows[0].datos);
+    var recs=[]; for(var k in d.best){ if(d.best[k]) recs.push({user_id:sbUid(),nivel:k,puntaje:d.best[k].score|0,tiempo:+d.best[k].time||0}); }
+    var p=sbReq('POST','/rest/v1/partidas?on_conflict=user_id',{user_id:sbUid(),datos:d,actualizado:new Date().toISOString()},true,{'Prefer':'resolution=merge-duplicates,return=minimal'});
+    if(recs.length&&SB.nombre) p=p.then(function(){ return sbReq('POST','/rest/v1/records?on_conflict=user_id,nivel',recs,true,{'Prefer':'resolution=merge-duplicates,return=minimal'}); });
+    return p;
+  }).then(function(){ SB.last=new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}); sbRender(); });
+}
+function sbProfile(nombre){
+  return sbFresh().then(function(){ return sbReq('POST','/rest/v1/profiles?on_conflict=id',{id:sbUid(),nombre:nombre},true,{'Prefer':'resolution=merge-duplicates,return=minimal'}); })
+    .then(function(){ SB.nombre=nombre; sbSaveS(); });
+}
+function sbLoadProfile(){
+  return sbFresh().then(function(){ return sbReq('GET','/rest/v1/profiles?select=nombre&id=eq.'+sbUid(),null,true); })
+    .then(function(r){ if(r&&r[0]&&r[0].nombre){ SB.nombre=r[0].nombre; sbSaveS(); } });
+}
+function sbAfterLogin(nombre){
+  var p=nombre?sbProfile(nombre):sbLoadProfile();
+  return p.then(sbSync).then(function(){ toast('Sesión iniciada'+(SB.nombre?': '+SB.nombre:'')+' · partidas sincronizadas','ok'); sbRender(); sbRanking(); });
+}
+/* ---- acciones de la ventana ---- */
+function sbDo(fn){ if(SB.busy) return; SB.busy=true; sbMsg('Conectando…'); fn().then(function(){ sbMsg(''); }).catch(function(e){ sbMsg(sbErr(e),true); }).then(function(){ SB.busy=false; sbRender(); }); }
+function sbVal(id){ var e=$(id); return e?e.value.trim():''; }
+function sbSignup(){
+  var n=sbVal('sbN'), em=sbVal('sbE'), pw=$('sbP').value;
+  if(n.length<2||n.length>20){ sbMsg('Elige un nombre de 2 a 20 letras',true); return; }
+  sbDo(function(){
+    var redirect=encodeURIComponent(location.href.split('#')[0]);
+    if(sbUid()&&sbAnon()){ /* el invitado se convierte en cuenta y conserva todo */
+      return sbFresh().then(function(){ return sbReq('PUT','/auth/v1/user?redirect_to='+redirect,{email:em,password:pw},true); })
+        .then(function(u){ if(u&&u.id){ SB.s.user=u; sbSaveS(); } return sbProfile(n); }).then(sbSync)
+        .then(function(){ sbMsg('Listo. Revisa tu correo para confirmarlo.'); });
+    }
+    return sbReq('POST','/auth/v1/signup?redirect_to='+redirect,{email:em,password:pw,data:{nombre:n}}).then(function(d){
+      try{ localStorage.setItem('es_sb_pend',n); }catch(e){}
+      if(d&&d.access_token){ sbSet(d); return sbAfterLogin(n); }
+      toast('Cuenta creada: abre el link que te llegó al correo para confirmarla','ok');
+    });
+  });
+}
+function sbLogin(){
+  var em=sbVal('sbE'), pw=$('sbP').value;
+  sbDo(function(){ return sbReq('POST','/auth/v1/token?grant_type=password',{email:em,password:pw}).then(function(d){ sbSet(d); var pn=null; try{ pn=localStorage.getItem('es_sb_pend'); localStorage.removeItem('es_sb_pend'); }catch(e){} return sbAfterLogin(pn); }); });
+}
+function sbGuest(){
+  var n=sbVal('sbN'); if(n.length<2||n.length>20){ sbMsg('Escribe un nombre de 2 a 20 letras para el ranking',true); return; }
+  sbDo(function(){ return sbReq('POST','/auth/v1/signup',{data:{nombre:n}}).then(function(d){ sbSet(d); return sbAfterLogin(n); }); });
+}
+function sbLogout(){
+  var s=SB.s; SB.s=null; SB.nombre=''; sbSaveS(); sbRender(); toast('Sesión cerrada · tus marcas siguen en este equipo');
+  if(s) fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.at}}).catch(function(){});
+}
+function sbRanking(){
+  var box=$('sbRk'); if(!box) return;
+  var key=bestKey(); box.innerHTML='<i>Cargando ranking…</i>';
+  sbReq('GET','/rest/v1/records?select=puntaje,tiempo,profiles(nombre)&nivel=eq.'+encodeURIComponent(key)+'&order=puntaje.desc,tiempo.asc&limit=5',null,!!SB.s)
+    .then(function(r){
+      if(!r||!r.length){ box.innerHTML='<i>Aún no hay marcas en este nivel. ¡Sé el primero!</i>'; return; }
+      box.innerHTML=r.map(function(x,i){ var n=(x.profiles&&x.profiles.nombre)||'—'; return '<div class="kr"><span>'+(i+1)+'. '+n.replace(/[<>&]/g,'')+'</span><span class="kk"><b>'+x.puntaje+' pts</b><b>'+fmt(x.tiempo)+'</b></span></div>'; }).join('');
+    }).catch(function(e){ box.innerHTML='<i>'+sbErr(e)+'</i>'; });
+}
+/* ---- ventana de cuenta ---- */
+function sbMsg(t,bad){ var m=$('sbM'); if(m){ m.textContent=t||''; m.style.color=bad?'#ff8a7a':'#9fd8a8'; } }
+function sbRender(){
+  var b=$('btnAcct'); if(b) b.textContent=SB.s?('👤 '+(SB.nombre||'Cuenta')):'👤 Cuenta';
+  var f=$('sbForm'), o=$('sbIn'); if(!f||!o) return;
+  var logged=!!SB.s, anon=sbAnon();
+  f.hidden=logged&&!anon; o.hidden=!logged;
+  if(logged){ $('sbWho').innerHTML='<b>'+(SB.nombre||'Jugador')+'</b> '+(anon?'· invitado (crea tu cuenta abajo para no perder nada)':'· '+((SB.s.user&&SB.s.user.email)||''))+(SB.last?' · sincronizado '+SB.last:''); }
+  $('sbGuestB').hidden=logged; $('sbLoginB').hidden=anon; $('sbN').placeholder=anon?'Tu nombre':'Nombre para el ranking';
+  $('sbRkT').textContent='Top 5 · '+((LEVELS[lvIdx]&&(LEVELS[lvIdx].short||LEVELS[lvIdx].name))||'nivel');
+}
+function sbOpen(v){
+  var w=$('sbp'); if(!w) return; w.hidden=!v;
+  if(v){ kbReleaseAll(); sbRender(); sbRanking(); sbMsg(''); }
+}
+(function(){
+  var css=document.createElement('style');
+  css.textContent='#sbp{position:absolute;inset:0;z-index:61;background:rgba(8,7,5,.92);display:flex;align-items:center;justify-content:center;padding:10px}'+
+    '#sbp .kbc{width:min(520px,100%)} #sbp input{width:100%;box-sizing:border-box;margin:4px 0;padding:9px 10px;background:#0d0c0a;border:1px solid #4a4334;border-radius:4px;color:#f1e9d8;font-size:15px}'+
+    '#sbp .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px} #sbp .row .btn{flex:1;min-width:120px} #sbp p{font-size:12px;opacity:.8;margin:6px 0} #sbM{min-height:16px;font-size:13px}';
+  document.head.appendChild(css);
+  var w=document.createElement('div'); w.id='sbp'; w.hidden=true; w.setAttribute('role','dialog');
+  w.innerHTML='<div class="kbc"><div class="kbh"><b>CUENTA · PARTIDAS EN LA NUBE</b><span><button type="button" class="chip" id="sbX">✕ Cerrar</button></span></div>'+
+    '<div id="sbIn" hidden><p id="sbWho"></p><div class="row"><button type="button" class="btn alt" id="sbSyncB">Sincronizar ahora</button><button type="button" class="btn alt" id="sbOutB">Cerrar sesión</button></div></div>'+
+    '<div id="sbForm"><p>Guarda tus mejores marcas y tus botones en la nube y aparece en el ranking. Puedes entrar como invitado y crear la cuenta después.</p>'+
+    '<input id="sbN" maxlength="20" autocomplete="nickname" placeholder="Nombre para el ranking">'+
+    '<input id="sbE" type="email" autocomplete="email" placeholder="Correo">'+
+    '<input id="sbP" type="password" autocomplete="current-password" placeholder="Contraseña (mín. 6)">'+
+    '<div class="row"><button type="button" class="btn" id="sbLoginB">Entrar</button><button type="button" class="btn alt" id="sbUpB">Crear cuenta</button><button type="button" class="btn alt" id="sbGuestB">Jugar como invitado</button></div></div>'+
+    '<div id="sbM"></div><div class="kg"><h3 id="sbRkT">Top 5</h3><div id="sbRk"></div></div></div>';
+  (document.getElementById('app')||document.body).appendChild(w);
+  w.addEventListener('keydown',function(e){ e.stopPropagation(); if(e.key==='Escape') sbOpen(false); });
+  w.addEventListener('keyup',function(e){ e.stopPropagation(); });
+  w.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
+  $('sbX').addEventListener('click',function(){ sbOpen(false); });
+  $('sbLoginB').addEventListener('click',sbLogin); $('sbUpB').addEventListener('click',sbSignup); $('sbGuestB').addEventListener('click',sbGuest);
+  $('sbOutB').addEventListener('click',sbLogout); $('sbSyncB').addEventListener('click',function(){ sbDo(sbSync); });
+  /* botones para abrir la ventana: barra superior y pantalla de niveles */
+  var g=$('btnGfx'); if(g){ var b=document.createElement('button'); b.className='chip'; b.id='btnAcct'; b.type='button'; g.parentNode.insertBefore(b,g.nextSibling); b.addEventListener('click',function(){ sbOpen(true); }); }
+  var k2=$('btnKeys2'); if(k2){ var b2=document.createElement('button'); b2.className='chip'; b2.type='button'; b2.style.marginTop='6px'; b2.style.marginLeft='6px'; b2.textContent='👤 Cuenta y ranking'; k2.parentNode.insertBefore(b2,k2.nextSibling); b2.addEventListener('click',function(){ sbOpen(true); }); }
+  sbLoadS();
+  /* volver desde el link de confirmación del correo (#access_token=…) */
+  if(/access_token=/.test(location.hash)){
+    var q={}; location.hash.slice(1).split('&').forEach(function(p){ var i=p.indexOf('='); if(i>0) q[p.slice(0,i)]=decodeURIComponent(p.slice(i+1)); });
+    try{ history.replaceState(null,'',location.href.split('#')[0]); }catch(e){}
+    SB.s={at:q.access_token,rt:q.refresh_token,exp:Date.now()+((+q.expires_in||3600)-60)*1000,user:null}; sbSaveS();
+    sbReq('GET','/auth/v1/user',null,true).then(function(u){ SB.s.user=u; sbSaveS(); var pn=null; try{ pn=localStorage.getItem('es_sb_pend'); localStorage.removeItem('es_sb_pend'); }catch(e){} return sbAfterLogin(pn||(u&&u.user_metadata&&u.user_metadata.nombre)||null); })
+      .catch(function(e){ toast(sbErr(e)); });
+  } else if(SB.s){ sbSync().catch(function(){}); }
+  sbRender();
+})();
+
 
 function startGame(){
   initAudio(); reset(); state='play'; $('overlay').hidden=true;
