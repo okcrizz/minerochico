@@ -8349,16 +8349,16 @@ function simulate(dt){
   if(mode==='foot') footMove(dt); else {
   dpTick(dt);
   var v=veh.v, gas=pGas||kGas||dpGas, brk=pBrk||kBrk||dpBrk;
-  var tgt=Math.abs(steerJoy)>0.001?steerJoy:Math.max(-1,Math.min(1,dpSt));
+  var tgt=Math.abs(steerJoy)>0.001?steerJoy:(Math.abs(gpSteer)>0.001?gpSteer:Math.max(-1,Math.min(1,dpSt)));
   steerCmd+=(tgt-steerCmd)*Math.min(1,dt*9);
   var acc=0;
   if(gas){
-    if(v*gear>=-0.25){ var vm=gear>0?VMAX*mxCap():VREV; acc=mxPow()*gear*ENG*Math.max(0,1-Math.abs(v)/vm); }
+    if(v*gear>=-0.25){ var vm=gear>0?VMAX*mxCap():VREV; acc=mxPow()*gear*ENG*gpThr*Math.max(0,1-Math.abs(v)/vm); }
     else v-=Math.sign(v)*Math.min(Math.abs(v),BRK*dt);
   } else {
     v-=Math.sign(v)*Math.min(Math.abs(v),(ROLL+DRAG*Math.abs(v))*dt);
   }
-  if(brk) v-=Math.sign(v)*Math.min(Math.abs(v),BRK*dt);
+  if(brk) v-=Math.sign(v)*Math.min(Math.abs(v),BRK*dt*gpBrkK);
   if(gas||Math.abs(v)>=0.12) acc-=GRAV*tr.grade;      /* la pendiente acelera o frena la camioneta */
   v+=acc*dt;
   if(!gas&&!brk&&Math.abs(v)<0.12) v=0;                 /* freno de parqueo automático */
@@ -8885,12 +8885,12 @@ var KB={}, KB_SAVED=null, kbHeld={}, kbCode={}, kbHelp=false, kbCap=null, kbCfT=
 var KB_LBL={' ':'Espacio',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',escape:'Esc',enter:'Enter',backspace:'Retroceso',shift:'Shift',tab:'Tab',delete:'Supr',home:'Inicio',pageup:'Re Pág',pagedown:'Av Pág'};
 var KB_NUM='1234567890', KB_RESERVED=KB_NUM.split('').concat(['i','j','k','l','escape','f1','tab','capslock','contextmenu','dead','unidentified','os','control','meta','alt','altgraph']);
 var KB_OPDIR={bL:'j',sL:'j',cL:'j',bR:'l',sR:'l',cR:'l',bU:'i',bmU:'i',cU:'i',lfU:'i',bD:'k',bmD:'k',cD:'k',lfD:'k'};
-function kbLbl(k){ return KB_LBL[k]||k.toUpperCase(); }
+function kbLbl(k){ return (typeof GP_LBL!=='undefined'&&GP_LBL[k])||KB_LBL[k]||k.toUpperCase(); }
 function kbSave(){ var o={}; KB_ACT.forEach(function(a){ o[a.id]=KB[a.id]; }); try{ localStorage.setItem('kbmap',JSON.stringify(o)); }catch(e){} }
 function kbLoad(){
   try{ KB_SAVED=JSON.parse(localStorage.getItem('kbmap')||'null'); }catch(e){ KB_SAVED=null; }
   KB_ACT.forEach(function(a){
-    var s=KB_SAVED&&KB_SAVED[a.id], ok=(s instanceof Array)&&s.length<=2&&s.every(function(x){ return typeof x==='string'&&x.length>0&&x.length<12; });
+    var s=KB_SAVED&&KB_SAVED[a.id], ok=(s instanceof Array)&&s.length<=3&&s.every(function(x){ return typeof x==='string'&&x.length>0&&x.length<12; });
     KB[a.id]=ok?s.slice():a.k.slice();
   });
 }
@@ -8980,11 +8980,15 @@ function kbRender(){
     if(a.g!==grp){ if(grp) h+='</div>'; grp=a.g; h+='<div class="kg"><h3>'+grp+'</h3>'; }
     h+='<div class="kr"><span>'+a.t+'</span><span class="kk">';
     var ks=KB[a.id];
-    for(i=0;i<ks.length;i++) h+='<button type="button" data-id="'+a.id+'" data-i="'+i+'"'+((kbCap&&kbCap.id===a.id&&kbCap.i===i)?' class="cap"':'')+'>'+((kbCap&&kbCap.id===a.id&&kbCap.i===i)?'Pulsa una tecla…':kbLbl(ks[i]))+'</button>';
-    if(ks.length<2) h+='<button type="button" class="add" data-id="'+a.id+'" data-i="'+ks.length+'"'+((kbCap&&kbCap.id===a.id&&kbCap.i===ks.length)?' class="add cap"':'')+'>'+((kbCap&&kbCap.id===a.id&&kbCap.i===ks.length)?'Pulsa una tecla…':(ks.length?'+':'Asignar'))+'</button>';
+    for(i=0;i<ks.length;i++) h+='<button type="button" data-id="'+a.id+'" data-i="'+i+'"'+((kbCap&&kbCap.id===a.id&&kbCap.i===i)?' class="cap"':'')+'>'+((kbCap&&kbCap.id===a.id&&kbCap.i===i)?'Pulsa tecla o botón…':kbLbl(ks[i]))+'</button>';
+    if(ks.length<3) h+='<button type="button" class="add" data-id="'+a.id+'" data-i="'+ks.length+'"'+((kbCap&&kbCap.id===a.id&&kbCap.i===ks.length)?' class="add cap"':'')+'>'+((kbCap&&kbCap.id===a.id&&kbCap.i===ks.length)?'Pulsa tecla o botón…':(ks.length?'+':'Asignar'))+'</button>';
+    var gd=(typeof gpDefFor==='function')?gpDefFor(a.id):null; if(gd) h+='<b title="Control (por defecto)" style="opacity:.75">🎮 '+kbLbl(gd)+'</b>';
     h+='</span></div>';
   });
   if(grp) h+='</div>';
+  h+='<div class="kg"><h3>Control de videojuegos (Razer Kishi, Xbox, PlayStation)</h3>';
+  h+='<div class="kr"><span>'+(gpIdx>=0?'Conectado: <u>'+(gpName||'control')+'</u>':'Conecta el control y pulsa cualquier botón')+' · RT acelera y LT frena según cuánto aprietes · stick izquierdo = volante</span><span class="kk"></span></div>';
+  h+='<div class="kr"><span>Para cambiar un botón: toca la casilla (o +) de la acción y pulsa el botón del control. 🎮 = botón por defecto</span><span class="kk"></span></div></div>';
   h+='<div class="kg"><h3>Operar el equipo (según el equipo que manejes)</h3>';
   h+='<div class="kr"><span>Giro (◀ ▶) y pluma / brazo (▲ ▼)</span><span class="kk"><b>J</b><b>L</b><b>I</b><b>K</b></span></div>';
   h+='<div class="kr"><span>Otras funciones: en el orden de los botones</span><span class="kk"><b>1</b><b>2</b><b>3</b><b>…</b><b>0</b></span></div>';
@@ -9151,6 +9155,91 @@ window.addEventListener('keyup',function(e){
 });
 function kbReleaseAll(){ kbHeld={}; kbCode={}; kbSync(); }
 window.addEventListener('blur',kbReleaseAll);
+/* ============ v58 CONTROL (Gamepad API): Razer Kishi, Xbox, PlayStation y otros controles estándar ============ */
+/* Cada botón del control es una "tecla virtual" (gp0…gp16, ejes gpa0-, gpa0+…). Se asignan en la ayuda F1 igual que una tecla:
+   toca la casilla de la acción y pulsa el botón del control. Si no asignas nada, rige la distribución por defecto. */
+var GP_LBL={gp0:'Ⓐ',gp1:'Ⓑ',gp2:'Ⓧ',gp3:'Ⓨ',gp4:'LB',gp5:'RB',gp6:'LT',gp7:'RT',gp8:'View',gp9:'Menu',gp10:'L3',gp11:'R3',gp12:'✚↑',gp13:'✚↓',gp14:'✚←',gp15:'✚→',gp16:'Home',
+  'gpa0-':'Stick I ←','gpa0+':'Stick I →','gpa1-':'Stick I ↑','gpa1+':'Stick I ↓','gpa2-':'Stick D ←','gpa2+':'Stick D →','gpa3-':'Stick D ↑','gpa3+':'Stick D ↓'};
+/* distribución por defecto (juego): botón → acción */
+var GP_DEF={gp7:'gas',gp6:'brake',gp14:'left',gp15:'right',gp0:'use',gp1:'hand',gp2:'horn',gp3:'gear',gp4:'flash',gp5:'cab',gp10:'run',gp11:'cen',
+  gp12:'map',gp13:'radio',gp8:'top',gp9:'help','gpa2-':'orL','gpa2+':'orR','gpa3-':'zin','gpa3+':'zout'};
+var gpPrev={}, gpRes={}, gpIdx=-1, gpName='', gpSteer=0, gpThr=1, gpBrkK=1, gpAuto={};
+function gpIsKey(k){ return typeof k==='string'&&k.slice(0,2)==='gp'; }
+function gpHasUser(id){ var ks=KB[id]||[]; for(var i=0;i<ks.length;i++) if(gpIsKey(ks[i])) return true; return false; }
+function gpDefFor(id){ for(var k in GP_DEF){ if(GP_DEF[k]===id&&!gpHasUser(id)&&!kbFind(k,'play')&&!kbFind(k,'any')) return k; } return null; }
+/* tecla virtual → tecla que entiende el juego en el contexto actual */
+function gpResolve(vk){
+  var ctx=kbCtx();
+  if(kbHelp) return (vk==='gp9'||vk==='gp1')?'escape':null;
+  if(ctx==='menu'){
+    if(vk==='gp0'||vk==='gp9') return 'enter';
+    if(vk==='gp14'||vk==='gpa0-'||vk==='gp4') return 'arrowleft';
+    if(vk==='gp15'||vk==='gpa0+'||vk==='gp5') return 'arrowright';
+    if(vk==='gp8') return 'f1';
+    return null;
+  }
+  if(bmOpen){
+    var mm={gp0:'enter',gp1:'escape',gp12:'escape',gp4:'tab',gp5:'tab',gp2:'backspace',gp3:'0',gp14:KB.left[0],gp15:KB.right[0],'gpa0-':KB.left[0],'gpa0+':KB.right[0],'gpa1-':KB.gas[0],'gpa1+':KB.brake[0],gp7:KB.zin[0],gp6:KB.zout[0]};
+    return mm[vk]||null;
+  }
+  if(rdOpen){ var rm={gp0:'enter',gp1:'backspace',gp13:'escape',gp9:'escape'}; return rm[vk]||null; }
+  if(kbFind(vk,'play')||kbFind(vk,'any')) return vk;
+  var id=GP_DEF[vk]; if(!id||gpHasUser(id)) return null;
+  if(id==='help') return 'f1';
+  return (KB[id]&&KB[id][0])||null;
+}
+function gpDown(vk){
+  if(kbCap){ kbCapture(vk); return; }
+  var k=gpResolve(vk); if(!k) return; gpRes[vk]=k;
+  var ctx=kbCtx(), h=false;
+  if(kbHelp){ if(k==='escape') kbHelpSet(false); return; }
+  kbHeld[k]=true;
+  if(k==='f1'){ kbHelpSet(true); return; }
+  if(ctx==='menu') h=kbKeyMenu(k,false);
+  else if(bmOpen) h=kbKeyMap(k,false,{shiftKey:vk==='gp4'});
+  else if(rdOpen) h=kbKeyRadio(k,false);
+  else h=kbKeyPlay(k,false);
+  if(!h) kbKeyAny(k,false);
+}
+function gpUp(vk){ var k=gpRes[vk]; if(k){ delete kbHeld[k]; delete gpRes[vk]; } }
+function gpPads(){ try{ return navigator.getGamepads?navigator.getGamepads():[]; }catch(e){ return []; } }
+function gpPoll(dt){
+  var L=gpPads(), p=null, i;
+  if(gpIdx>=0&&L[gpIdx]&&L[gpIdx].connected) p=L[gpIdx];
+  else { gpIdx=-1; for(i=0;i<L.length;i++) if(L[i]&&L[i].connected){ p=L[i]; gpIdx=i; break; } }
+  if(!p){ gpSteer=0; gpThr=1; gpBrkK=1; return; }
+  var now={}, b=p.buttons, a=p.axes, DZ=0.18;
+  for(i=0;i<b.length&&i<17;i++){ var bv=typeof b[i]==='object'?b[i]:{pressed:b[i]>0.5,value:+b[i]}; if(bv.pressed||bv.value>0.12) now['gp'+i]=bv.value||1; }
+  for(i=0;i<a.length&&i<4;i++){ if(a[i]<-0.5) now['gpa'+i+'-']=-a[i]; else if(a[i]>0.5) now['gpa'+i+'+']=a[i]; }
+  /* volante analógico con el stick izquierdo (si no lo reasignaste) */
+  var ax=a.length?a[0]:0, stickFree=!kbFind('gpa0-','play')&&!kbFind('gpa0+','play');
+  if(stickFree&&!kbCap&&!kbHelp&&!bmOpen&&kbCtx()==='play'){
+    var m=Math.abs(ax); gpSteer=m<DZ?0:Math.sign(ax)*Math.pow((m-DZ)/(1-DZ),1.35);
+    delete now['gpa0-']; delete now['gpa0+'];
+  } else gpSteer=0;
+  /* gatillos analógicos: cuánto aprietas = cuánta potencia / freno */
+  var gasDef=!gpHasUser('gas')&&!kbFind('gp7','play'), brkDef=!gpHasUser('brake')&&!kbFind('gp6','play');
+  var rt=now.gp7||0, lt=now.gp6||0;
+  gpThr=(gasDef&&rt>0&&rt<1&&!pGas)?0.3+0.7*rt:1;
+  gpBrkK=(brkDef&&lt>0&&lt<1)?0.35+0.65*lt:1;
+  var k;
+  for(k in now) if(!gpPrev[k]) gpDown(k);
+  for(k in gpPrev) if(!now[k]) gpUp(k);
+  gpPrev=now;
+}
+function gpRelease(){ for(var k in gpPrev) gpUp(k); gpPrev={}; gpSteer=0; gpThr=1; gpBrkK=1; }
+window.addEventListener('gamepadconnected',function(e){
+  gpIdx=e.gamepad.index; gpName=(e.gamepad.id||'Control').replace(/\(.*?\)/g,'').trim();
+  toast('Control conectado'+(gpName?': '+gpName:'')+' · Menu = ayuda y asignar botones','ok');
+  if(!document.body.classList.contains('nopad')){ gpAuto.pad=true; kbPad(true,false); }
+});
+window.addEventListener('gamepaddisconnected',function(e){
+  if(e.gamepad.index!==gpIdx) return; gpRelease(); gpIdx=-1;
+  toast('Control desconectado');
+  if(gpAuto.pad){ gpAuto.pad=false; kbPad(false,false); }
+});
+window.addEventListener('blur',gpRelease);
+
 document.addEventListener('visibilitychange',function(){ if(document.hidden) kbReleaseAll(); });
 /* un clic en un botón no deja el foco ahí: Enter / Espacio no deben reactivarlo después */
 document.addEventListener('pointerup',function(e){ var b=e.target.closest&&e.target.closest('button,#mini'); if(b&&b.blur) setTimeout(function(){ b.blur(); },0); },true);
@@ -9488,7 +9577,7 @@ function animate(now,dt){
 var last=performance.now();
 function frame(now){
   var dt=Math.min(0.05,(now-last)/1000); last=now;
-  kbTick(dt);
+  gpPoll(dt); kbTick(dt);
   if(!rdOpen&&!bmOpen&&!kbHelp){ updateLHD(dt); updateAI(dt); updateExtras(dt); updateCrews(dt,now); mxTick(dt); escTick(dt); scoreTick(); hzTick(now); }
   if(state==='play'&&!rdOpen&&!bmOpen&&!kbHelp){ clock+=dt; var n=dt>0.026?2:1; for(var k=0;k<n&&state==='play';k++) simulate(dt/n); }
   if(lv.ops) opsTick((rdOpen||bmOpen||kbHelp)?0:dt,now);
