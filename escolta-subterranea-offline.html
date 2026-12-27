@@ -478,7 +478,7 @@ h1{font-family:var(--display);font-weight:700;font-size:44px;line-height:.95;let
 var $=function(id){return document.getElementById(id)};
 if(!window.THREE){ $('err').hidden=false; $('overlay').hidden=true; return; }
 
-var H=5, HW=3.5, PI=Math.PI;
+var H=5, HW=4.55, DW=HW-3.5, LANE_OFF=2.275, PI=Math.PI;
 
 /* ============ DEFINICIÓN DE NIVELES ============
    nodes: puntos de la red de galerías [x,z]. edges: [nodoA,nodoB,altura] con altura = número (plano)
@@ -785,7 +785,7 @@ function buildPieces(nodes,edges,bays,HWd){
   });
   for(i=0;i<n;i++){
     if(inc[i].length===2) continue;
-    var P=nodes[i], hwn=3.5, R=hwn/Math.cos(PI/8), oc=[], k;
+    var P=nodes[i], hwn=HW, R=hwn/Math.cos(PI/8), oc=[], k;
     for(k=0;k<8;k++){ var a=PI/8+k*PI/4; oc.push([P[0]+Math.cos(a)*R,P[1]+Math.sin(a)*R]); }
     var yy=nodeY(i);
     pieces.push({Q:polyInfo(oc),ax:P[0],az:P[1],ux:1,uz:0,len:1,y0:yy,y1:yy});
@@ -2924,7 +2924,7 @@ function makeVeh(o){
 }
 
 /* carril derecho: desplazamiento lateral respecto del eje según el sentido de marcha */
-function laneLat(axis,dir){ return axis==='z'?(dir>0?-1.75:1.75):(dir>0?1.75:-1.75); }
+function laneLat(axis,dir){ return axis==='z'?(dir>0?-LANE_OFF:LANE_OFF):(dir>0?LANE_OFF:-LANE_OFF); }
 
 /* empuja un círculo fuera de una caja orientada; devuelve null si no hay contacto */
 function boxPush(px,pz,B,r){
@@ -2943,7 +2943,7 @@ function boxPush(px,pz,B,r){
 /* trayectoria cerrada con esquinas redondeadas, desplazada al carril derecho del sentido de marcha */
 function lanePath(cs,rev){
   var P=cs.map(function(p){ return [p[0],p[1]]; }); if(rev) P.reverse();
-  var n=P.length, L=1.75, rho=4.0, pts=[], i, k;
+  var n=P.length, L=LANE_OFF, rho=4.0, pts=[], i, k;
   for(i=0;i<n;i++){
     var a=P[(i+n-1)%n], b=P[i], c=P[(i+1)%n];
     var ux=b[0]-a[0], uz=b[1]-a[1], l=Math.hypot(ux,uz); ux/=l; uz/=l;
@@ -3366,7 +3366,7 @@ function yieldTick(a,dt){
       else { a.v=Math.min(a.v,Math.sqrt(Math.max(0,2*2.0*(dS-0.3)))+0.2); if(y.brk) a.v=Math.min(a.v,4.5); }   /* averiado: avanza cojeando hasta la estocada */
       y.latNow=y.lat*Math.max(0,Math.min(1,1-dS/14));
     } else {
-      var av=Math.max(0,Math.min(3.4,yRightOpen(a.path,a.s)-a.hw-0.25)), pc2=pathAt(a.path,a.s), inj=junc.some(function(J){ return Math.abs(pc2.x-J.x)<9&&Math.abs(pc2.z-J.z)<9; });
+      var av=Math.max(0,Math.min(3.4+DW,yRightOpen(a.path,a.s)-a.hw-0.25)), pc2=pathAt(a.path,a.s), inj=junc.some(function(J){ return Math.abs(pc2.x-J.x)<9&&Math.abs(pc2.z-J.z)<9; });
       y.latNow=av; a.v=Math.min(a.v,2.6);
       if((!inj&&av>=0.4&&(a.lat||0)>=av-0.1)||dS<=0.35||y.t>25){ y.ph='wait'; y.lat=Math.max(a.lat||0,0); }
     }
@@ -3408,6 +3408,22 @@ function aiBlk(a){
   if(aiT-(a.blkLast===undefined?-9:a.blkLast)>1.5) a.blkT0=aiT;
   a.blkLast=aiT; a.stuck=aiT-a.blkT0;
   if(a.stuck>AI_JAM&&!(a.rrCd>0)){ if(!aiReroute(a)){ a.rrCd=4; if(a.stuck>AI_JAM*(a.g?2:1.5)){ if(a.g){ if(aiRelocateGroup(a.g)) a.rrCd=0; } else if(aiRelocate(a)) a.rrCd=0; } } }
+}
+/* v56: destrabe. Si un equipo lleva demasiado detenido (sin estar en rojo, averiado, ante una cenefa ni esperando al jugador)
+   se reubica fuera de la vista del jugador; si no se puede, avanza unos segundos sin chocar para deshacer el nudo. */
+var JAM_MAX=30;
+function aiUnjam(a,dt,wzb){
+  if(a.unyd&&!a.yd&&a.lat){ a.lat=Math.abs(a.lat)<=1.1*dt?0:a.lat-Math.sign(a.lat)*1.1*dt; if(!a.lat) a.unyd=false; }
+  if(Math.abs(a.v)>0.6){ a.idle=0; return; }
+  if(a.spd<=0||a.brk||a.lw||a.sigHold||a.bHold>0||wzb>0) return;
+  a.idle=(a.idle||0)+dt;
+  if(a.idle<(a.yd?JAM_MAX*2.5:JAM_MAX)) return;
+  var pd=Math.hypot(a.x-veh.x,a.z-veh.z);
+  if(a.g&&a.idle>=JAM_MAX*2&&aiRelocateGroup(a.g)){ a.g.m.forEach(function(m){ m.idle=0; }); return; }
+  if(a.g&&a.idle<JAM_MAX*2){ if(pd>22&&!a.yd){ a.ghost=Math.max(a.ghost||0,1); } return; }
+  if(a.yd){ a.yd=null; a.unyd=true; }
+  else if(!a.g&&!a.esc&&!a.dyn&&pd>60&&aiRelocate(a)){ a.idle=0; return; }
+  if(pd>22){ a.ghost=6; a.hard=false; a.stuck=0; a.idle=0; }
 }
 function updateAI(dt){
   if(!ais.length||dt<=0) return;
@@ -3471,6 +3487,7 @@ function updateAI(dt){
           bad=true; } }
       if(bad){ a.s=s0; a.lat=l0; a.v=0; a.hard=true; placeAI(a,0,true); a.psi=p0; aiSetMesh(a); if(!a.ex) aiBlk(a); }
     }
+    aiUnjam(a,dt,wzb);
   }
 }
 
@@ -3501,7 +3518,7 @@ function buildLights(){
         var disc=new THREE.Mesh(new THREE.CircleGeometry(0.15,14),m); disc.position.set(0,3.5+0.42-qi*0.42,0.176); grp.add(disc);
       });
       /* línea de detención */
-      var sl=new THREE.Mesh(new THREE.PlaneGeometry(axis==='x'?0.4:3.2,axis==='x'?3.2:0.4),new THREE.MeshBasicMaterial({color:0xeee8d8,transparent:true,opacity:.9}));
+      var sl=new THREE.Mesh(new THREE.PlaneGeometry(axis==='x'?0.4:4.2,axis==='x'?4.2:0.4),new THREE.MeshBasicMaterial({color:0xeee8d8,transparent:true,opacity:.9}));
       var sx=d.x+a[0]*8.2+(axis==='z'?lat:0), sz=d.z+a[1]*8.2+(axis==='x'?lat:0);
       sl.rotation.x=-PI/2; sl.position.set(sx,groundY(sx,sz)+0.03,sz); levelGroup.add(sl);
     });
@@ -3798,10 +3815,10 @@ function buildWorks(){
     var wrap=new THREE.Group(); wrap.add(mesh); levelGroup.add(wrap); W.eq=wrap; W.mesh=mesh;
     [d.w0,d.w1].forEach(function(bx0){
       var gy=groundY(bx0,d.c), grp=new THREE.Group(); grp.position.set(bx0,gy,d.c); levelGroup.add(grp);
-      [-3.25,3.25].forEach(function(zz){ bx(grp,0.14,1.7,0.14,0xff7a00,0,0.85,zz); bx(grp,0.16,0.18,0.16,0xf6f3ec,0,1.5,zz); });
+      [-3.25-DW,3.25+DW].forEach(function(zz){ bx(grp,0.14,1.7,0.14,0xff7a00,0,0.85,zz); bx(grp,0.16,0.18,0.16,0xf6f3ec,0,1.5,zz); });
       var tp=new THREE.Group(); grp.add(tp);
       [1.0,1.4].forEach(function(yy){
-        var m=new THREE.Mesh(new THREE.PlaneGeometry(6.5,0.24),new THREE.MeshBasicMaterial({map:tapeTex(),side:THREE.DoubleSide}));
+        var m=new THREE.Mesh(new THREE.PlaneGeometry(6.5+2*DW,0.24),new THREE.MeshBasicMaterial({map:tapeTex(),side:THREE.DoubleSide}));
         m.rotation.y=PI/2; m.position.set(0,yy,0); tp.add(m);
       });
       var stx=(d.equip==='load')?boardSign('ZONA DE CARGUÍO','SCOOP Y DAMPER OPERANDO','#ff7a00','#14110e','#14110e'):boardSign('RUTA CERRADA','EQUIPO PESADO EN TRABAJO','#ff7a00','#14110e','#14110e');
@@ -3846,7 +3863,7 @@ function eqGo(W,tx,tz,dt,spd){
   else { W.epsi+=da*Math.min(1,dt*4); var st=Math.min(dl,spd*dt); W.ex+=dx/dl*st; W.ez+=dz/dl*st; }
   return false;
 }
-function playerIn(W,m){ return (veh.x>W.w0-m&&veh.x<W.w1+m&&Math.abs(veh.z-W.c)<5.2)||(!!W.S&&Math.abs(veh.x-(W.d.ps+W.d.pd)/2)<10&&Math.abs(veh.z-(W.c+W.d.lp))<7); }
+function playerIn(W,m){ return (veh.x>W.w0-m&&veh.x<W.w1+m&&Math.abs(veh.z-W.c)<5.2+DW)||(!!W.S&&Math.abs(veh.x-(W.d.ps+W.d.pd)/2)<10&&Math.abs(veh.z-(W.c+W.d.lp))<7); }
 function workBusy(W,m){
   if(playerIn(W,m)) return true;
   var i, o, r, x0=W.w0-m, x1=W.w1+m, z0=W.c-5.6, z1=W.c+5.6;
@@ -3893,7 +3910,7 @@ function workCollide(){
     var W=works[i];
     if(W.o<0.5){
       for(k=0;k<2;k++){
-        var B={x:W.bars[k].x,z:W.c,psi:0,hw:0.3,hl:3.6};
+        var B={x:W.bars[k].x,z:W.c,psi:0,hw:0.3,hl:3.6+DW};
         for(j=0;j<2;j++){
           bp=boxPush(veh.x+s*offs[j],veh.z+c*offs[j],B,PR);
           if(bp){
@@ -4118,7 +4135,7 @@ function updateConvoy(dt,now){
 }
 
 /* --- equipos que ceden: salen a la vía sólo si el convoy está lejos y se retiran a una bahía cuando se acerca --- */
-var LANE=1.75;
+var LANE=LANE_OFF;
 function CVZ(){ return lv.convoy?lv.convoy.z:40; }
 function laneZ(dir){ return CVZ()+(dir>0?LANE:-LANE); }
 function buildShuttles(){
@@ -4136,9 +4153,9 @@ function resetShuttles(){
   });
 }
 function placeShuttle(S){ S.mesh.position.set(S.x,groundY(S.x,S.z),S.z); S.mesh.rotation.y=S.psi; }
-function inBayRegion(S,B){ return Math.abs(S.x-B.x)<6.8&&(S.z-CVZ())*B.sd>4.2; }
+function inBayRegion(S,B){ return Math.abs(S.x-B.x)<6.8&&(S.z-CVZ())*B.sd>4.2+DW; }
 function planTrip(S,ti){
-  var Bt=lv.sbays[ti], inStrip=Math.abs(S.z-CVZ())<4.3, w=[], dir=(Bt.x>=S.x)?1:-1, lz=laneZ(dir);
+  var Bt=lv.sbays[ti], inStrip=Math.abs(S.z-CVZ())<4.3+DW, w=[], dir=(Bt.x>=S.x)?1:-1, lz=laneZ(dir);
   if(!inStrip&&inBayRegion(S,Bt)) w=[[Bt.x,Bt.z],{turn:Bt.psi}];
   else {
     if(!inStrip) w.push([S.x,lz]);
@@ -4149,7 +4166,7 @@ function planTrip(S,ti){
 /* intervalo de la galería que el convoy "domina": 100 m por delante y 30 m por detrás de su centro */
 function convoyZone(){ var C=convoy; if(!C) return null; return C.dir>0?[C.x-30,C.x+100]:[C.x-100,C.x+30]; }
 function overlapZone(lo,hi){ var Z=convoyZone(); return Z&&hi>Z[0]&&lo<Z[1]; }
-function playerNearBay(B){ return state==='play'&&Math.abs(veh.x-B.x)<9&&(veh.z-CVZ())*B.sd>3.5; }
+function playerNearBay(B){ return state==='play'&&Math.abs(veh.x-B.x)<9&&(veh.z-CVZ())*B.sd>3.5+DW; }
 function playerBlocks(S,ux,uz){
   if(state!=='play') return false;
   var s=Math.sin(veh.h), c=Math.cos(veh.h), k;
@@ -4174,7 +4191,7 @@ function updateShuttles(dt){
       }
     } else {
       /* en marcha: si el convoy se acerca, se retira a la bahía propia más cercana que quede por delante del convoy */
-      if(C&&Math.abs(S.z-CVZ())<4.3&&(S.x-C.x)*C.dir>-30&&(S.x-C.x)*C.dir<100){
+      if(C&&Math.abs(S.z-CVZ())<4.3+DW&&(S.x-C.x)*C.dir>-30&&(S.x-C.x)*C.dir<100){
         var best=-1, bd=1e9;
         S.d.b.forEach(function(bi){ var Bk=lv.sbays[bi]; if((Bk.x-C.x)*C.dir>22&&!playerNearBay(Bk)){ var dd=Math.abs(S.x-Bk.x); if(dd<bd){ bd=dd; best=bi; } } });
         if(best>=0&&best!==S.tgt) planTrip(S,best);
@@ -4223,7 +4240,7 @@ function moverCollide(){
 }
 function inCorridorBay(){
   if(!lv.sbays) return false;
-  for(var i=0;i<lv.sbays.length;i++){ var B=lv.sbays[i]; if(Math.abs(veh.x-B.x)<7&&(veh.z-CVZ())*B.sd>4.4&&Math.abs(veh.z-CVZ())<14) return true; }
+  for(var i=0;i<lv.sbays.length;i++){ var B=lv.sbays[i]; if(Math.abs(veh.x-B.x)<7&&(veh.z-CVZ())*B.sd>4.4+DW&&Math.abs(veh.z-CVZ())<14+DW) return true; }
   return false;
 }
 function convoyMsg(){
@@ -7701,7 +7718,7 @@ function buildCams(){
     [1,-1].forEach(function(dir){
       var ux=q.ux*dir, uz=q.uz*dir, rx=-uz, rz=ux, ds=[30,24,18,12], k;
       for(k=0;k<ds.length;k++){
-        var px=q.x-ux*ds[k]+rx*1.7, pz=q.z-uz*ds[k]+rz*1.7;
+        var px=q.x-ux*ds[k]+rx*2.2, pz=q.z-uz*ds[k]+rz*2.2;
         if(pointOpen(px,pz)&&pointOpen(q.x-ux*ds[k],q.z-uz*ds[k])){ makeSign({k:'cam',a:'CÁMARA DE VELOCIDAD',b:lt,x:px,z:pz,ry:Math.atan2(-ux,-uz)}); break; }
       }
     });
@@ -7735,7 +7752,7 @@ function mxBuildShop(){
   [1,-1].forEach(function(dir){
     var u2=ux*dir, w2=uz*dir, rx=-w2, rz=u2, dd=[26,19,12], k2;
     for(k2=0;k2<dd.length;k2++){
-      var px=mxShop.x-u2*dd[k2]+rx*1.7, pz=mxShop.z-w2*dd[k2]+rz*1.7;
+      var px=mxShop.x-u2*dd[k2]+rx*2.2, pz=mxShop.z-w2*dd[k2]+rz*2.2;
       if(pointOpen(px,pz)&&pointOpen(mxShop.x-u2*dd[k2],mxShop.z-w2*dd[k2])){ makeSign({k:'info',a:'TALLER MECÁNICO',b:'A '+dd[k2]+' m · DETENTE AQUÍ',x:px,z:pz,ry:Math.atan2(-u2,-w2)}); break; }
     }
   });
@@ -9372,11 +9389,11 @@ function nicheGen(Lv){
     for(k=0;k<n;k++){
       var c0=lo+mLo+step*(k+0.5), sd0=((ei+k)%2)?1:-1, wantT=(++tc%4===0), done=false, tt;
       for(tt=(wantT?0:1);tt<3&&!done;tt++){
-        var half=[9,6,4][tt], dep=[12.4,8,8][tt], sh, si;
+        var half=[9,6,4][tt], dep=[12.4,8,8][tt]+DW, sh, si;
         for(sh=0;sh<9&&!done;sh++){
           var cs=c0+[0,-4,4,-8,8,-12,12,-16,16][sh]; if(cs-half<lo+mLo-2||cs+half>lo+L-mHi+2) continue;
           for(si=0;si<2&&!done;si++){
-            var sd=si?-sd0:sd0, R=hz?[cs-half,cs+half,sd>0?cc+3.2:cc-dep,sd>0?cc+dep:cc-3.2]:[sd>0?cc+3.2:cc-dep,sd>0?cc+dep:cc-3.2,cs-half,cs+half];
+            var sd=si?-sd0:sd0, R=hz?[cs-half,cs+half,sd>0?cc+3.2+DW:cc-dep,sd>0?cc+dep:cc-3.2-DW]:[sd>0?cc+3.2+DW:cc-dep,sd>0?cc+dep:cc-3.2-DW,cs-half,cs+half];
             if(fits(R,hz,cc)){ var B=[R[0],R[1],R[2],R[3],y,cc,hz?1:0,sd]; out.push(B); if(tt===0) turns.push(B); done=true; }
           }
         }
@@ -9386,6 +9403,60 @@ function nicheGen(Lv){
   Lv.turns=turns;
   return out;
 }
+/* v56: galerías 30 % más anchas. Lo definido en relación con la pared antigua (equipos estacionados, personal,
+   bahías, ensanches, letreros laterales) se corre hacia afuera la mitad del aumento (DW). */
+function widenLevels(){
+  var done=new Set();
+  function once(o){ if(!o||done.has(o)) return false; done.add(o); return true; }
+  LEVELS.forEach(function(Lv){
+    var N=Lv.nodes, E=Lv.edges; if(!N||!E) return;
+    function near(x,z){
+      var best=null;
+      E.forEach(function(e){
+        var a=N[e[0]], b=N[e[1]], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz), t=((x-a[0])*dx+(z-a[1])*dz)/l;
+        if(t<-1||t>l+1) return;
+        var lat=(-(x-a[0])*dz+(z-a[1])*dx)/l, d=Math.abs(lat);
+        if(!best||d<best.d) best={d:d,nx:-dz/l*(lat<0?-1:1),nz:dx/l*(lat<0?-1:1)};
+      });
+      return best;
+    }
+    function push(o,kx,kz){
+      if(!once(o)) return;
+      var q=near(o[kx],o[kz]); if(!q||q.d<1.2||q.d>16) return;
+      o[kx]=+(o[kx]+q.nx*DW).toFixed(2); o[kz]=+(o[kz]+q.nz*DW).toFixed(2);
+    }
+    ['parked','sbays','signs','water','places'].forEach(function(k){ (Lv[k]||[]).forEach(function(o){ if(o.x!==undefined) push(o,'x','z'); }); });
+    if(Lv.pile) push(Lv.pile,'x','z');
+    (Lv.peds||[]).forEach(function(p){ if(p.p){ if(once(p)) p.p=p.p.map(function(w){ var c=w.slice(); push(c,0,1); return c; }); } else push(p,'x','z'); });
+    /* bahías: el borde exterior se aleja DW para conservar su fondo útil */
+    (Lv.bays||[]).forEach(function(B){
+      if(!once(B)) return;
+      var add=[0,0,0,0];
+      E.forEach(function(e){
+        var a=N[e[0]], b=N[e[1]];
+        if(a[1]===b[1]){
+          if(Math.min(B[1],Math.max(a[0],b[0]))-Math.max(B[0],Math.min(a[0],b[0]))<=0) return;
+          if(B[2]>=a[1]-4.6&&B[2]<=a[1]+4.6&&B[3]>a[1]+4.6) add[3]=DW;
+          if(B[3]<=a[1]+4.6&&B[3]>=a[1]-4.6&&B[2]<a[1]-4.6) add[2]=-DW;
+        } else if(a[0]===b[0]){
+          if(Math.min(B[3],Math.max(a[1],b[1]))-Math.max(B[2],Math.min(a[1],b[1]))<=0) return;
+          if(B[0]>=a[0]-4.6&&B[0]<=a[0]+4.6&&B[1]>a[0]+4.6) add[1]=DW;
+          if(B[1]<=a[0]+4.6&&B[1]>=a[0]-4.6&&B[0]<a[0]-4.6) add[0]=-DW;
+        }
+      });
+      for(var i=0;i<4;i++) B[i]=+(B[i]+add[i]).toFixed(2);
+    });
+    /* nichos de carguío segregado: la maniobra lateral entra DW más adentro */
+    (Lv.works||[]).forEach(function(w){ if(once(w)&&w.lp) w.lp+=w.lp<0?-DW:DW; });
+    /* zonas de velocidad que abarcaban el ancho de la galería */
+    (Lv.zones||[]).forEach(function(Z){
+      if(!once(Z)||Z.poly) return;
+      if(Z.x1-Z.x0<=16){ Z.x0-=DW; Z.x1+=DW; }
+      if(Z.z1-Z.z0<=16){ Z.z0-=DW; Z.z1+=DW; }
+    });
+  });
+}
+widenLevels();
 LEVELS.forEach(function(Lv){
   camPlan(Lv);
   if(Lv.escHeavy){ Lv.niches=nicheGen(Lv); Lv.bays=Lv.bays.concat(Lv.niches); }
