@@ -1,0 +1,11 @@
+# Android Studio / Gradle (se generan en cada equipo)
+local.properties
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
