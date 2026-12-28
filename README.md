@@ -1,4 +1,4 @@
-# Escolta Subterránea
+# Minero Chico
 
 Juego web 3D (un solo archivo `index.html`, 100 % offline) publicado en https://okcrizz.github.io/minerochico/
 y, en la misma carpeta, el proyecto Android Studio que lo empaqueta como APK.

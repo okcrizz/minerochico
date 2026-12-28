@@ -10,8 +10,8 @@ android {
         applicationId "com.minerochico.okcrizz"
         minSdk 26
         targetSdk 36
-        versionCode 67
-        versionName "59.3-menu"
+        versionCode 68
+        versionName "59.4"
     }
 
     buildTypes {

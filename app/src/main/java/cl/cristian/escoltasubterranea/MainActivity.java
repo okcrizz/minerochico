@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
         final SharedPreferences p = getSharedPreferences("es", MODE_PRIVATE);
         boolean lastWeb = p.getBoolean("web", false);
         new AlertDialog.Builder(this)
-                .setTitle("Escolta Subterránea")
+                .setTitle("Minero Chico")
                 .setMessage("¿Qué versión quieres abrir?\n\nLocal: la que viene dentro del APK (funciona sin Internet).\nEn línea: la última publicada en GitHub Pages.\n\nÚltima usada: " + (lastWeb ? "en línea" : "local"))
                 .setCancelable(false)
                 .setPositiveButton("Local", (d, w) -> { p.edit().putBoolean("web", false).apply(); load(LOCAL_URL); })
