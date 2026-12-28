@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'cl.cristian.escoltasubterranea'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.minerochico.okcrizz"
+        minSdk 26
+        targetSdk 36
+        versionCode 68
+        versionName "59.4"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    lint {
+        // el ícono adaptable va en mipmap-anydpi-v26 a propósito (lo exige la versión de aapt2 usada para compilar fuera de Studio)
+        disable 'ObsoleteSdkInt'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// El juego se toma de index.html en la raíz del repo (el mismo que publica GitHub Pages),
+// así no hay que copiarlo a mano a assets antes de compilar.
+abstract class CopyGame extends DefaultTask {
+    @InputFile abstract RegularFileProperty getSrc()
+    @OutputDirectory abstract DirectoryProperty getOut()
+    @TaskAction void run() {
+        def o = out.get().asFile
+        o.mkdirs()
+        java.nio.file.Files.copy(src.get().asFile.toPath(), new File(o, 'index.html').toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+def copyGame = tasks.register('copyGame', CopyGame) {
+    src.set(rootProject.layout.projectDirectory.file('index.html'))
+}
+androidComponents {
+    onVariants(selector().all()) { v ->
+        v.sources.assets?.addGeneratedSourceDirectory(copyGame, { it.out })
+    }
+}
