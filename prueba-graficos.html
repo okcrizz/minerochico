@@ -9679,6 +9679,20 @@ function sbLogout(){
   var s=SB.s; SB.s=null; SB.nombre=''; sbSaveS(); sbRender(); toast('Sesión cerrada · tus marcas siguen en este equipo');
   if(s) fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.at}}).catch(function(){});
 }
+/* ---- eliminar cuenta (Google Play): borra auth.users, profiles, partidas y records vía RPC delete_my_account ---- */
+var sbDelT=0;
+function sbDeleteAsk(){
+  var b=$('sbDelB'); if(!b||SB.busy) return;
+  if(!sbDelT||Date.now()-sbDelT>6000){ sbDelT=Date.now(); b.textContent='¿Seguro? Toca otra vez para borrar todo'; sbMsg('Se borrará tu cuenta y todos sus datos en la nube. Tus marcas guardadas solo en este equipo se mantienen.',true);
+    setTimeout(function(){ if(sbDelT&&Date.now()-sbDelT>=5900){ sbDelT=0; var x=$('sbDelB'); if(x) x.textContent='Eliminar mi cuenta'; sbMsg(''); } },6100); return; }
+  sbDelT=0; b.textContent='Eliminar mi cuenta';
+  sbDo(function(){
+    return sbFresh().then(function(){ return sbReq('POST','/rest/v1/rpc/delete_my_account',{},true); })
+      .then(function(){ SB.s=null; SB.nombre=''; sbSaveS(); try{ localStorage.removeItem('es_sb_pend'); }catch(e){}
+        toast('Cuenta eliminada: se borraron tu usuario, nombre, partidas y marcas del ranking','ok'); sbRanking(); })
+      .catch(function(e){ var m=String(e&&e.message||e); if(/delete_my_account|PGRST202|404|function/i.test(m)) throw new Error('No se pudo eliminar ahora. Escribe a crizzvaras@hotmail.com desde el correo de tu cuenta y la borramos.'); throw e; });
+  });
+}
 function sbRanking(){
   var box=$('sbRk'); if(!box) return;
   var key=bestKey(); box.innerHTML='<i>Cargando ranking…</i>';
@@ -9712,20 +9726,24 @@ function sbOpen(v){
   document.head.appendChild(css);
   var w=document.createElement('div'); w.id='sbp'; w.hidden=true; w.setAttribute('role','dialog');
   w.innerHTML='<div class="kbc"><div class="kbh"><b>CUENTA · PARTIDAS EN LA NUBE</b><span><button type="button" class="chip" id="sbX">✕ Cerrar</button></span></div>'+
-    '<div id="sbIn" hidden><p id="sbWho"></p><div class="row"><button type="button" class="btn alt" id="sbSyncB">Sincronizar ahora</button><button type="button" class="btn alt" id="sbOutB">Cerrar sesión</button></div></div>'+
+    '<div id="sbIn" hidden><p id="sbWho"></p><div class="row"><button type="button" class="btn alt" id="sbSyncB">Sincronizar ahora</button><button type="button" class="btn alt" id="sbOutB">Cerrar sesión</button></div>'+
+    '<div class="row"><button type="button" class="btn alt" id="sbDelB" style="border-color:#b5443a;color:#ff8a7a">Eliminar mi cuenta</button></div>'+
+    '<p style="font-size:12px;opacity:.8;margin:4px 0 0">Eliminar borra tu cuenta, tu nombre, tus partidas en la nube y tus marcas del ranking. No se puede deshacer.</p></div>'+
     '<div id="sbForm"><p>Guarda tus mejores marcas y tus botones en la nube y aparece en el ranking. Puedes entrar como invitado y crear la cuenta después.</p>'+
     '<input id="sbN" maxlength="20" autocomplete="nickname" placeholder="Nombre para el ranking">'+
     '<input id="sbE" type="email" autocomplete="email" placeholder="Correo">'+
     '<input id="sbP" type="password" autocomplete="current-password" placeholder="Contraseña (mín. 6)">'+
     '<div class="row"><button type="button" class="btn" id="sbLoginB">Entrar</button><button type="button" class="btn alt" id="sbUpB">Crear cuenta</button><button type="button" class="btn alt" id="sbGuestB">Jugar como invitado</button></div></div>'+
-    '<div id="sbM"></div><div class="kg"><h3 id="sbRkT">Top 5</h3><div id="sbRk"></div></div></div>';
+    '<div id="sbM"></div><p style="font-size:12px;opacity:.75;margin:6px 0">'+
+    '<a href="https://okcrizz.github.io/minerochico/privacidad.html" target="_blank" rel="noopener" style="color:#f2b33d">Política de privacidad</a> · '+
+    '<a href="https://okcrizz.github.io/minerochico/eliminar-cuenta.html" target="_blank" rel="noopener" style="color:#f2b33d">Eliminar cuenta</a></p><div class="kg"><h3 id="sbRkT">Top 5</h3><div id="sbRk"></div></div></div>';
   (document.getElementById('app')||document.body).appendChild(w);
   w.addEventListener('keydown',function(e){ e.stopPropagation(); if(e.key==='Escape') sbOpen(false); });
   w.addEventListener('keyup',function(e){ e.stopPropagation(); });
   w.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
   $('sbX').addEventListener('click',function(){ sbOpen(false); });
   $('sbLoginB').addEventListener('click',sbLogin); $('sbUpB').addEventListener('click',sbSignup); $('sbGuestB').addEventListener('click',sbGuest);
-  $('sbOutB').addEventListener('click',sbLogout); $('sbSyncB').addEventListener('click',function(){ sbDo(sbSync); });
+  $('sbOutB').addEventListener('click',sbLogout); $('sbDelB').addEventListener('click',sbDeleteAsk); $('sbSyncB').addEventListener('click',function(){ sbDo(sbSync); });
   /* botones para abrir la ventana: barra superior y pantalla de niveles */
   var g=$('btnGfx'); if(g){ var b=document.createElement('button'); b.className='chip'; b.id='btnAcct'; b.type='button'; g.parentNode.insertBefore(b,g.nextSibling); b.addEventListener('click',function(){ sbOpen(true); }); }
   var k2=$('btnKeys2'); if(k2){ var b2=document.createElement('button'); b2.className='chip'; b2.type='button'; b2.style.marginTop='6px'; b2.style.marginLeft='6px'; b2.textContent='👤 Cuenta y ranking'; k2.parentNode.insertBefore(b2,k2.nextSibling); b2.addEventListener('click',function(){ sbOpen(true); }); }

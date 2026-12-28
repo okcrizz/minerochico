@@ -3,7 +3,9 @@ package cl.cristian.escoltasubterranea;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -109,6 +111,18 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "EscoltaApp");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                // Privacidad, eliminar cuenta y otros enlaces se abren en el navegador, sin sacar al jugador del juego.
+                Uri u = req.getUrl();
+                String path = u.getPath() == null ? "" : u.getPath();
+                boolean juego = ASSET_HOST.equals(u.getHost())
+                        || ("okcrizz.github.io".equals(u.getHost()) && !path.endsWith("privacidad.html") && !path.endsWith("eliminar-cuenta.html"));
+                if (juego || !req.isForMainFrame()) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* sin navegador */ }
+                return true;
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 if (!ASSET_HOST.equals(req.getUrl().getHost())) return null;

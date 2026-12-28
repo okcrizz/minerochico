@@ -45,3 +45,5 @@ create policy "editar mis marcas" on public.records for update using (auth.uid()
 grant select on public.profiles, public.records to anon, authenticated;
 grant insert, update on public.profiles, public.partidas, public.records to authenticated;
 grant select on public.partidas to authenticated;
+
+-- Eliminar cuenta (Google Play): ver servidor/eliminar_cuenta.sql

@@ -18,6 +18,11 @@ Para actualizar el juego en la APK basta con actualizar `index.html` y volver a 
 - Soporta control (Razer Kishi V2 u otros) con puente nativo si el WebView no lo detecta.
 - El botón atrás manda la app al fondo.
 
+## Google Play
+- Privacidad: https://okcrizz.github.io/minerochico/privacidad.html
+- Eliminar cuenta: https://okcrizz.github.io/minerochico/eliminar-cuenta.html
+- La función SQL `servidor/eliminar_cuenta.sql` debe estar aplicada en Supabase para que funcione el botón "Eliminar mi cuenta".
+
 ## Otros archivos
 - `escolta-subterranea-offline.html`: copia del juego para abrir sin internet.
 - `prueba-graficos.html`: versión de prueba con cambios aún no publicados.
