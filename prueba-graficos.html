@@ -1135,7 +1135,7 @@ function distSeg(px,pz,A,B){
 }
 function buildNetworkP(def){
   nodes=def.nodes; edgesL=def.edges; rects=[]; edgeRect=[];
-  var pcs=buildPieces(nodes,edgesL,def.bays,HW);
+  var pcs=buildPieces(nodes,edgesL,def.bays,HW); advPieces(pcs);
   GEO=geoBuild(pcs,{cs:0.25,close:2.2,blur:1.2,tol:0.045});
   goalNode=def.goalNode; bmRt=null; navPenS={}; navPenD={};
   recomputeNav();
@@ -4656,14 +4656,7 @@ function loadLevel(idx){
   levelGroup=new THREE.Group(); scene.add(levelGroup);
 
   /* túnel: paredes desde el contorno + bóveda + piso y cielo en teselas */
-  var GV=GEO||geoBuild(rectPieces(),{cs:0.25,close:0,blur:0.9,tol:0.03});
-  var tm=lastTM=buildTunnel(GV,levelGroup), plates=tm.plates, dummy=new THREE.Object3D(), k;
-  var pm=new THREE.InstancedMesh(new THREE.BoxGeometry(0.3,0.3,0.05),new THREE.MeshPhongMaterial({color:0x77746d,specular:0x222222,shininess:20}),plates.length);
-  for(k=0;k<plates.length;k++) pm.setMatrixAt(k,plates[k]);
-  levelGroup.add(pm); pm.frustumCulled=false;
-  var lm=new THREE.InstancedMesh(new THREE.BoxGeometry(2.2,0.12,0.34),new THREE.MeshBasicMaterial({color:0xfff0c8}),lampInst.length);
-  lampInst.forEach(function(Li,q){ dummy.position.set(Li[0],groundY(Li[0],Li[1])+H-0.22,Li[1]); dummy.rotation.set(0,(typeof Li[2]==='number')?Li[2]:(Li[2]?PI/2:0),0); dummy.updateMatrix(); lm.setMatrixAt(q,dummy.matrix); });
-  levelGroup.add(lm); lm.frustumCulled=false;
+  advBuildTun();
 
   /* portal de luz de día al inicio */
   var pt=new THREE.Mesh(new THREE.PlaneGeometry(7,H),new THREE.MeshBasicMaterial({color:0xfff4d8,fog:false}));
@@ -4691,6 +4684,7 @@ function loadLevel(idx){
 
   lhdMesh.visible=!!cross;
   buildMapCanvas();
+  advAfterLoad();
 }
 
 /* ============ NIVEL 7: OPERADOR LIBRE — personaje a pie, equipos operables con controles propios y cámara libre ============ */
@@ -4952,7 +4946,7 @@ function jpClear(m){
   m.plan=null; m.aim=null; m.drillPt=null; m.drillT=0;
   if(m.jlast!==undefined) m.jlast=0;
 }
-function jpInFront(x,z){ var B=lv.fbays, i; if(!B) return true; for(i=0;i<B.length;i++) if(x>=B[i][0]-0.5&&x<=B[i][1]+0.5&&z>=B[i][2]-0.5&&z<=B[i][3]+0.5) return true; return false; }
+function jpInFront(x,z){ if(advIn(x,z)) return true; var B=lv.fbays, i; if(!B) return true; for(i=0;i<B.length;i++) if(x>=B[i][0]-0.5&&x<=B[i][1]+0.5&&z>=B[i][2]-0.5&&z<=B[i][3]+0.5) return true; return false; }
 function jpMake(m){
   if(cy&&(cy.st==='scale'||cy.st==='survey')) return {err:'wedge'};
   if(lv.x9&&!jpInFront(veh.x,veh.z)) return {err:'route'};
@@ -5442,7 +5436,7 @@ function opsBuild(){
 }
 function opsReset(){
   aiRestoreAll(); radioReset();
-  holeMeshes.forEach(function(h){ if(h.parent) h.parent.remove(h); }); holeMeshes=[]; holeList=[]; cyClear(); cyAdv=0;
+  holeMeshes.forEach(function(h){ if(h.parent) h.parent.remove(h); }); holeMeshes=[]; holeList=[]; cyClear(); cyAdv=advMeters();
   opsDone=newDone(); footVx=footVz=0; INP={};
   var carM=null;
   fleet.forEach(function(m){
@@ -6794,8 +6788,8 @@ function cyHaul(u){
   cy.hauled+=u; opsDone.muk=Math.min(CY_NEED,cy.hauled);
   if(Math.floor(cy.hauled+1e-6)>before){ rdWorkEvt('muck'); toastRate('Marina botada en el pique: '+Math.min(CY_NEED,Math.floor(cy.hauled+1e-6))+'/'+CY_NEED,'cyhl',0.6,'ok'); }
   if(cy.hauled>=CY_NEED-1e-6&&!cy.fin){
-    cy.fin=1; opsDone.muk=CY_NEED; cyAdv+=3.6; award(15,'Ciclo de avance completo (+3,6 m)');
-    toast('Marina retirada: el frente avanzó 3,6 m (avance acumulado '+cyAdv.toFixed(1).replace('.',',')+' m)','ok');
+    cy.fin=1; opsDone.muk=CY_NEED; cyAdv=Math.max(cyAdv,advMeters()); award(15,'Ciclo de avance completo (+3,6 m)');
+    toast('Marina retirada: ciclo cerrado (avance acumulado de la galería '+cyAdv.toFixed(1).replace('.',',')+' m)','ok');
     cySet('done'); cy.fT=7;
   }
 }
@@ -6826,6 +6820,7 @@ function cyBoom(){
   cyPm=cyPileMesh(); cyPm.position.set(px,groundY(px,pz),pz); cyPm.scale.set(cy.pile.R,0.1,cy.pile.R); levelGroup.add(cyPm);
   cy.pq=cyPiqueNearest(F[0],F[1]);
   cySet('muck'); rdCyDone('blast');
+  advOnBlast();
   award(10,'Tronadura ejecutada'); toast('¡Tronadura! Espera la ventilación de los gases y carga la marina con LHD o camión; bótala en el pique marcado','ok');
   try{ sfxBoom(F[0],F[1]); }catch(e){}
 }
@@ -9486,6 +9481,101 @@ function sfxRadio(kind){
 
 $('btnSound').addEventListener('click',function(){ soundOn=!soundOn; this.textContent='Sonido: '+(soundOn?'sí':'no'); });
 (function(){ var b=$('btnGfx'); if(!b) return; b.textContent='Gráficos: '+GFX.q; b.addEventListener('click',function(){ var L=['bajo','medio','alto'], nx=L[(L.indexOf(GFX.q)+1)%3]; if(state==='play'&&!confirm('Cambiar los gráficos a "'+nx+'" recarga el juego. ¿Continuar?')) return; try{ localStorage.setItem('es_gfx',nx); }catch(e){} location.reload(); }); })();
+/* ============ v60 AVANCE DE GALERÍAS GUARDADO: cada tronadura alarga la galería 3,6 m y queda guardada en la partida ============
+   Cada tramo = {x,z (pared del frente al tronar), dx,dz (dirección de avance), w (medio ancho), L, y}. Se guarda por nivel en
+   localStorage 'es_avance' (y en la nube con la cuenta). Al cargar el nivel, los tramos se suman a la red de galerías. */
+var ADV_K='es_avance', ADV_L=3.6, ADV_MAX=180, tunG=null;
+function advAll(){ try{ var a=JSON.parse(localStorage.getItem(ADV_K)||'{}'); return (a&&typeof a==='object')?a:{}; }catch(e){ return {}; } }
+function advSegs(){ var a=advAll(), s=lv&&a[lv.id]; return Array.isArray(s)?s:[]; }
+function advSave(segs){
+  var a=advAll(); if(segs&&segs.length) a[lv.id]=segs; else delete a[lv.id];
+  try{ localStorage.setItem(ADV_K,JSON.stringify(a)); }catch(e){}
+  try{ if(typeof SB!=='undefined'&&SB.s&&typeof sbSync==='function') sbSync().catch(function(){}); }catch(e){}
+}
+function advMeters(segs){ return (segs||advSegs()).length*ADV_L; }
+function advFmt(m){ return m.toFixed(1).replace('.',','); }
+function advPieces(pcs){
+  if(!lv||!lv.fbays) return;
+  advSegs().forEach(function(g){
+    var nx=-g.dz, nz=g.dx, b=1.2, sx=g.x-g.dx*b, sz=g.z-g.dz*b, ex=g.x+g.dx*g.L, ez=g.z+g.dz*g.L;
+    pcs.push({Q:polyInfo([[sx+nx*g.w,sz+nz*g.w],[sx-nx*g.w,sz-nz*g.w],[ex-nx*g.w,ez-nz*g.w],[ex+nx*g.w,ez+nz*g.w]]),ax:sx,az:sz,ux:g.dx,uz:g.dz,len:g.L+b,y0:g.y,y1:g.y});
+  });
+}
+function advIn(x,z,pad){
+  var S=advSegs(), i, g, s, l; pad=pad==null?0.5:pad;
+  for(i=0;i<S.length;i++){ g=S[i]; s=(x-g.x)*g.dx+(z-g.z)*g.dz; l=-(x-g.x)*g.dz+(z-g.z)*g.dx; if(s>=-1.7&&s<=g.L+pad&&Math.abs(l)<=g.w+pad) return true; }
+  return false;
+}
+/* túnel en su propio grupo, para poder rehacerlo cuando la galería avanza */
+function advBuildTun(){
+  tunG=new THREE.Group(); levelGroup.add(tunG);
+  var GV=GEO||geoBuild(rectPieces(),{cs:0.25,close:0,blur:0.9,tol:0.03});
+  var tm=lastTM=buildTunnel(GV,tunG), plates=tm.plates, dummy=new THREE.Object3D(), k;
+  var pm=new THREE.InstancedMesh(new THREE.BoxGeometry(0.3,0.3,0.05),new THREE.MeshPhongMaterial({color:0x77746d,specular:0x222222,shininess:20}),plates.length);
+  for(k=0;k<plates.length;k++) pm.setMatrixAt(k,plates[k]);
+  tunG.add(pm); pm.frustumCulled=false;
+  var lm=new THREE.InstancedMesh(new THREE.BoxGeometry(2.2,0.12,0.34),new THREE.MeshBasicMaterial({color:0xfff0c8}),lampInst.length);
+  lampInst.forEach(function(Li,q){ dummy.position.set(Li[0],groundY(Li[0],Li[1])+H-0.22,Li[1]); dummy.rotation.set(0,(typeof Li[2]==='number')?Li[2]:(Li[2]?PI/2:0),0); dummy.updateMatrix(); lm.setMatrixAt(q,dummy.matrix); });
+  tunG.add(lm); lm.frustumCulled=false;
+}
+function advRebuild(){
+  var pcs=buildPieces(nodes,edgesL,lv.bays,HW); advPieces(pcs);
+  GEO=geoBuild(pcs,{cs:0.25,close:2.2,blur:1.2,tol:0.045});
+  if(tunG){ levelGroup.remove(tunG); tunG.traverse(function(o){ if(o.geometry) o.geometry.dispose(); if(o.material&&!Array.isArray(o.material)) o.material.dispose(); }); tunG=null; }
+  advBuildTun();
+  levelGroup.traverse(function(o){ if(o.isInstancedMesh) o.frustumCulled=false; });
+  buildMapCanvas();
+}
+/* punto de llegada por radio al frente: queda en la boca del último tramo */
+function advPlaces(){
+  if(!lv||!lv.places) return;
+  if(!lv._pl0) lv._pl0=lv.places.map(function(p){ var q={}, k; for(k in p) q[k]=p[k]; return q; });
+  var S=advSegs(), last=S[S.length-1];
+  lv.places=lv._pl0.map(function(p){ var q={}, k; for(k in p) q[k]=p[k]; if(q.face&&last){ q.x=last.x+last.dx*(last.L-7); q.z=last.z+last.dz*(last.L-7); } return q; });
+}
+function advAfterLoad(){
+  if(!lv||!lv.fbays) return;
+  advPlaces(); cyAdv=advMeters();
+  if(cyAdv>0) setTimeout(function(){ toast('Avance guardado: la galería del frente lleva '+advFmt(cyAdv)+' m ('+(cyAdv/ADV_L)+' disparos)','ok'); },2500);
+}
+/* tronadura: el frente avanza 3,6 m, se rehace el túnel y se guarda */
+function advOnBlast(){
+  if(!lv||!lv.poly||!lv.fbays||!cy) return;
+  var segs=advSegs().slice();
+  if(segs.length*ADV_L>=ADV_MAX-1e-6){ toast('Esta galería llegó a su largo de diseño ('+ADV_MAX+' m): el frente ya no avanza','bad'); return; }
+  var G=cyFaceGeo(), dx=cy.sx, dz=cy.cz, w=Math.min(G.hw,3.6)+0.45, W=cyWallAt(G,G.lc), nx=-dz, nz=dx, s, l, px, pz;
+  var g={x:+W[0].toFixed(2),z:+W[1].toFixed(2),dx:+dx.toFixed(4),dz:+dz.toFixed(4),w:+w.toFixed(2),L:ADV_L,y:+cy.fy.toFixed(2)};
+  /* no calar otra galería: roca sana hasta 4,5 m delante del tramo nuevo (y 2 m hacia los lados) */
+  for(s=g.L-0.5;s<=g.L+4.5;s+=0.5) for(l=-(w+2);l<=w+2;l+=0.5){
+    px=g.x+dx*s+nx*l; pz=g.z+dz*s+nz*l;
+    if(pointOpen(px,pz)&&!advIn(px,pz,0.2)){ toast('El frente quedó a pocos metros de otra galería: por seguridad ya no avanza en esa dirección','bad'); return; }
+  }
+  segs.push(g); advSave(segs);
+  try{ advRebuild(); }catch(e){ segs.pop(); advSave(segs); return; }
+  cy.F=[cy.F[0]+dx*ADV_L,cy.F[1]+dz*ADV_L]; cy.fy=groundY(cy.F[0],cy.F[1]);
+  if(cy.pile){ px=cy.F[0]-dx*2.8; pz=cy.F[1]-dz*2.8; cy.pile.x=px; cy.pile.z=pz; if(cyPm) cyPm.position.set(px,groundY(px,pz),pz); }
+  advPlaces(); cyMarks();
+  toast('La galería avanzó 3,6 m y quedó guardada (total '+advFmt(advMeters(segs))+' m)','ok');
+}
+/* ventana Cuenta: muestra el avance y permite reiniciarlo */
+function advUi(){
+  var box=$('sbAdv');
+  if(!box){
+    var w=$('sbp'), k=w&&w.querySelector('.kg'); if(!k) return;
+    box=document.createElement('div'); box.id='sbAdv'; box.className='kg';
+    box.innerHTML='<h3>Avance de galerías</h3><p id="sbAdvT"></p><div class="row"><button type="button" class="btn alt" id="sbAdvR">Reiniciar avance de este nivel</button></div>';
+    k.parentNode.insertBefore(box,k);
+    $('sbAdvR').addEventListener('click',function(){
+      if(!advMeters()) return;
+      if(!confirm('¿Borrar el avance guardado de '+(lv.short||lv.name)+'? La galería vuelve a su largo original al reiniciar el nivel.')) return;
+      advSave([]); advUi(); toast('Avance borrado: se aplica al volver a cargar el nivel','ok');
+    });
+  }
+  var a=advAll(), t=[], i, L, m;
+  for(i=0;i<LEVELS.length;i++){ L=LEVELS[i]; m=(Array.isArray(a[L.id])?a[L.id].length:0)*ADV_L; if(m>0) t.push((L.short||L.name)+': '+advFmt(m)+' m'); }
+  $('sbAdvT').textContent=t.length?t.join(' · '):'Aún no hay avance: perfora, carga, tronada y retira la marina en un frente de avance (nivel 9 o 10) y la galería crecerá 3,6 m por disparo.';
+  $('sbAdvR').hidden=!advMeters();
+}
 /* ============ v59 CUENTAS Y PARTIDAS EN LA NUBE (Supabase, sin librerías: REST directo) ============ */
 var SB_URL='https://qzlxtijwwmbeuvvyseln.supabase.co', SB_KEY='sb_publishable_WhmyXW2OIMxkLT2j61r-4w_F1WyZGR6';
 var SB={s:null, nombre:'', busy:false, last:''};
@@ -9517,9 +9607,9 @@ function sbErr(e){ var m=String(e&&e.message||e);
   return m; }
 /* ---- datos que viajan a la nube: mejores marcas, teclas/botones y calidad gráfica ---- */
 function sbLocalData(){
-  var d={best:{},kbmap:null,gfx:null}, i, k;
+  var d={best:{},kbmap:null,gfx:null,avance:null}, i, k;
   try{ for(i=0;i<localStorage.length;i++){ k=localStorage.key(i); if(k&&k.indexOf('escolta_best')===0){ try{ d.best[k]=JSON.parse(localStorage.getItem(k)); }catch(e){} } }
-    d.kbmap=JSON.parse(localStorage.getItem('kbmap')||'null'); d.gfx=localStorage.getItem('es_gfx'); }catch(e){}
+    d.kbmap=JSON.parse(localStorage.getItem('kbmap')||'null'); d.gfx=localStorage.getItem('es_gfx'); d.avance=JSON.parse(localStorage.getItem('es_avance')||'null'); }catch(e){}
   return d;
 }
 function sbBetter(a,b){ if(!a) return b; if(!b) return a; return (b.score>a.score||(b.score===a.score&&b.time<a.time))?b:a; }
@@ -9528,6 +9618,8 @@ function sbMerge(remote){
   var keys={}; for(k in L.best) keys[k]=1; for(k in (R.best||{})) keys[k]=1;
   for(k in keys){ out.best[k]=sbBetter(L.best[k],(R.best||{})[k]); try{ localStorage.setItem(k,JSON.stringify(out.best[k])); }catch(e){} }
   if(!L.kbmap&&R.kbmap){ try{ localStorage.setItem('kbmap',JSON.stringify(R.kbmap)); kbLoad(); kbBadges(); }catch(e){} }
+  var LA=L.avance||{}, RA=R.avance||{}, av={}; for(k in LA) av[k]=LA[k]; for(k in RA){ if(Array.isArray(RA[k])&&(!Array.isArray(av[k])||RA[k].length>av[k].length)) av[k]=RA[k]; }
+  out.avance=av; try{ localStorage.setItem('es_avance',JSON.stringify(av)); }catch(e){}
   return out;
 }
 function sbLvlName(key){ for(var i=0;i<LEVELS.length;i++){ var kk=i===0?'escolta_best':'escolta_best_'+LEVELS[i].id; if(kk===key) return LEVELS[i].short||LEVELS[i].name; } return key; }
@@ -9599,6 +9691,7 @@ function sbRanking(){
 /* ---- ventana de cuenta ---- */
 function sbMsg(t,bad){ var m=$('sbM'); if(m){ m.textContent=t||''; m.style.color=bad?'#ff8a7a':'#9fd8a8'; } }
 function sbRender(){
+  try{ advUi(); }catch(e){}
   var b=$('btnAcct'); if(b) b.textContent=SB.s?('👤 '+(SB.nombre||'Cuenta')):'👤 Cuenta';
   var f=$('sbForm'), o=$('sbIn'); if(!f||!o) return;
   var logged=!!SB.s, anon=sbAnon();
